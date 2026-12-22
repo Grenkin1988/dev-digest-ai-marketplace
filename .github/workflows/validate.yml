@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for the version bump check
 
       - uses: actions/setup-node@v4
         with:
@@ -26,6 +28,10 @@ jobs:
 
       - name: Extra checks (paths, names, versions, LFS, symlinks)
         run: node scripts/check-marketplace.mjs .
+
+      - name: Changed plugins have a higher version
+        if: github.event_name == 'pull_request'
+        run: node scripts/release.mjs check-bump "origin/${{ github.base_ref }}"
 
       - name: Test install from this checkout
         run: |

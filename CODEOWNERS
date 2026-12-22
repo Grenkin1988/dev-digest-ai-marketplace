@@ -1,0 +1,14 @@
+# Code owners are requested for review automatically on every PR.
+# Later rules take precedence over earlier ones.
+# Add a line per plugin when it gets its own maintainer, e.g.:
+# /plugins/my-plugin/  @maintainer-login
+
+# Default owner for everything
+*                               @Grenkin1988
+
+# Catalog, CI and security-sensitive files always need the repo owner
+/.claude-plugin/                @Grenkin1988
+/.github/                       @Grenkin1988
+/scripts/                       @Grenkin1988
+/docs/SECURITY.md               @Grenkin1988
+/CODEOWNERS                     @Grenkin1988

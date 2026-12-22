@@ -1,0 +1,33 @@
+name: Tag releases
+
+# After validation passes on main, create a <plugin>-v<version> tag for every plugin
+# whose current version has no tag yet. Safe to re-run: existing tags are skipped.
+on:
+  workflow_run:
+    workflows: [Validate marketplace]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Create and push missing release tags
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/release.mjs tag --all --push

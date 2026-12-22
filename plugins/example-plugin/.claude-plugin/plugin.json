@@ -1,7 +1,7 @@
 {
   "name": "example-plugin",
   "version": "0.1.0",
-  "description": "Плагін-приклад: показує структуру skill-а в цьому маркетплейсі",
+  "description": "Example plugin showing the structure of a skill in this marketplace",
   "author": {
     "name": "Grenkin1988",
     "url": "https://github.com/Grenkin1988"

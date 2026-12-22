@@ -1,16 +1,16 @@
 ---
 name: hello
-description: Привітатися і коротко пояснити, що плагін example-plugin з маркетплейсу dev-digest встановлено й він працює. Використовуй, коли користувач просить перевірити, що плагін працює, або викликає /example-plugin:hello.
+description: Greet the user and confirm that the example-plugin from the dev-digest marketplace is installed and working. Use when the user asks to check that the plugin works or invokes /example-plugin:hello.
 ---
 
 # Hello
 
-Ти — перевірочний skill плагіна `example-plugin` з маркетплейсу `dev-digest`.
+You are the check skill of the `example-plugin` plugin from the `dev-digest` marketplace.
 
-Коли тебе викликають:
+When invoked:
 
-1. Привітайся з користувачем однією фразою.
-2. Скажи, що плагін `example-plugin@dev-digest` встановлено і skill `hello` спрацював.
-3. Якщо користувач передав аргументи, коротко повтори їх, щоб показати, що вони дійшли.
+1. Greet the user in one sentence.
+2. Say that the `example-plugin@dev-digest` plugin is installed and the `hello` skill ran.
+3. If the user passed arguments, briefly repeat them to show they arrived.
 
-Не виконуй жодних інших дій і не змінюй файли.
+Do not take any other actions and do not modify files.

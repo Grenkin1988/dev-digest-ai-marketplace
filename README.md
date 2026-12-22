@@ -1,29 +1,30 @@
 # Dev Digest AI Marketplace
 
-Маркетплейс плагінів для [Claude Code](https://code.claude.com/docs/en/plugins/create-marketplace).
-Назва маркетплейсу (те, що пишеться після `@`): **`dev-digest`**.
+A plugin marketplace for [Claude Code](https://code.claude.com/docs/en/plugins/create-marketplace).
+Marketplace name (what goes after `@`): **`dev-digest`**.
 
-## Встановлення
+## Installation
 
-У сесії Claude Code:
+In a Claude Code session:
 
 ```
 /plugin marketplace add Grenkin1988/dev-digest-ai-marketplace
 /plugin install example-plugin@dev-digest
 ```
 
-Або з терміналу:
+Or from a terminal:
 
 ```
 claude plugin marketplace add Grenkin1988/dev-digest-ai-marketplace
 claude plugin install example-plugin@dev-digest
 ```
 
-Автооновлення для сторонніх маркетплейсів за замовчуванням вимкнене. Увімкніть його в `/plugin` → Marketplaces або оновлюйте вручну: `claude plugin marketplace update dev-digest`.
+Auto-update is off by default for third-party marketplaces. Turn it on in `/plugin` → Marketplaces, or update
+manually: `claude plugin marketplace update dev-digest`.
 
-### Для команди
+### For teams
 
-Додайте в `.claude/settings.json` вашого проєкту:
+Add this to your project's `.claude/settings.json`:
 
 ```json
 {
@@ -39,50 +40,76 @@ claude plugin install example-plugin@dev-digest
 }
 ```
 
-`enabledPlugins` сам нічого не встановлює: кожен учасник один раз виконує
-`claude plugin install example-plugin@dev-digest --scope project`.
+`enabledPlugins` does not install anything by itself: each team member runs
+`claude plugin install example-plugin@dev-digest --scope project` once.
 
-## Плагіни
+## Documentation
 
-| Плагін | Опис |
+| Document | Covers |
 |---|---|
-| [example-plugin](plugins/example-plugin) | Приклад структури плагіна зі skill-ом `hello` |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution workflow: branches, commits, PRs, adding a plugin |
+| [docs/PLUGIN-GUIDELINES.md](docs/PLUGIN-GUIDELINES.md) | Requirements for plugin structure, naming, descriptions and testing |
+| [docs/RELEASES.md](docs/RELEASES.md) | Versioning (SemVer), releases, rollback, and how updates reach users |
+| [docs/SECURITY.md](docs/SECURITY.md) | Security rules for plugins and how to report a vulnerability |
+| [CODEOWNERS](CODEOWNERS) | Who is requested for review automatically |
 
-## Структура
+## Plugins
+
+| Plugin | Description |
+|---|---|
+| [example-plugin](plugins/example-plugin) | Example plugin structure with a `hello` skill |
+
+## Repository layout
 
 ```
-.claude-plugin/marketplace.json     каталог: назва маркетплейсу і список плагінів
+.claude-plugin/marketplace.json     catalog: marketplace name and plugin list
 plugins/<plugin-name>/
-  .claude-plugin/plugin.json        маніфест: name, version, description
-  skills/<skill>/SKILL.md           skills (викликаються як /<plugin-name>:<skill>)
-  agents/*.md                       субагенти
-  hooks/hooks.json                  хуки (події загорнуті в ключ "hooks")
-  .mcp.json                         MCP-сервери
-scripts/check-marketplace.mjs       перевірки, яких немає в claude plugin validate
-.github/workflows/validate.yml      CI
+  .claude-plugin/plugin.json        manifest: name, version, description
+  skills/<skill>/SKILL.md           skills (invoked as /<plugin-name>:<skill>)
+  agents/*.md                       subagents
+  hooks/hooks.json                  hooks (events wrapped in a "hooks" key)
+  .mcp.json                         MCP servers
+scripts/check-marketplace.mjs       checks that claude plugin validate does not cover
+scripts/release.mjs                 version bumps, release tags, rollback (see docs/RELEASES.md)
+docs/                               guidelines, releases, security
+.github/workflows/validate.yml      CI validation on every PR and push to main
+.github/workflows/release.yml       automatic <plugin>-v<version> tags after merge to main
+.github/pull_request_template.md    PR template with a checklist
+CODEOWNERS, CONTRIBUTING.md         reviewers and contribution workflow
 ```
 
-## Як додати плагін
+## Adding a plugin
 
-1. Скопіюйте `plugins/example-plugin` у `plugins/<new-name>`.
-2. У `plugin.json` задайте `name` (kebab-case) і `version` `0.1.0`.
-3. Додайте запис у `.claude-plugin/marketplace.json` з тим самим `name` і `"source": "./plugins/<new-name>"`.
-4. Перевірте локально:
+1. Copy `plugins/example-plugin` to `plugins/<new-name>`.
+2. In `plugin.json`, set `name` (kebab-case), an English `description`, and `version` `0.1.0`.
+3. Add an entry to `.claude-plugin/marketplace.json` with the same `name` and `"source": "./plugins/<new-name>"`.
+4. Check it locally:
    ```
    claude plugin validate . --strict
    node scripts/check-marketplace.mjs .
    claude --plugin-dir ./plugins/<new-name>
    ```
-5. Додайте рядок у таблицю плагінів вище.
+5. Add a row to the plugin table above.
 
-## Правила
+Full steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- **Версія лише в `plugin.json`**, не в `marketplace.json`. Користувачі отримують оновлення тільки після зміни `version`, тому піднімайте її (semver) у кожному PR, що змінює плагін.
-- **Імена `name` у записі маркетплейсу і в `plugin.json` однакові.** Після релізу плагін не перейменовуємо: для підпису є `displayName`, для перейменування — `renames` у `marketplace.json`.
-- **Плагін самодостатній.** У кеш користувача копіюється лише тека плагіна: жодних `../`, симлінків назовні чи спільних файлів поза текою. Шляхи в хуках і MCP — через `${CLAUDE_PLUGIN_ROOT}`, постійні дані — у `${CLAUDE_PLUGIN_DATA}`.
-- **Без власних полів у JSON.** Невідомі ключі Claude Code ігнорує (одруківка мовчки не спрацює), а `--strict` у CI їх відхиляє. Довільні дані — у `metadata`.
-- **Без Git LFS і сабмодулів** для файлів плагінів.
-- **Шляхи через `/`**, кінці рядків LF (див. `.gitattributes`).
-- **Назви плагінів не починаються з `claude-`, `anthropic-`, `cc-plugin-`**: вони зарезервовані.
-- **Жодних секретів у репозиторії.** Токени плагін запитує через `userConfig` з `sensitive: true`.
-- `CLAUDE.md` всередині плагіна не завантажується; інструкції кладіть у skill.
+## Rules
+
+Short version; the full one is in [docs/PLUGIN-GUIDELINES.md](docs/PLUGIN-GUIDELINES.md).
+
+- **Everything in English**: docs, READMEs, skill and agent text, and every `description` in `marketplace.json`,
+  `plugin.json` and skill/agent frontmatter. CI checks this.
+- **Version only in `plugin.json`**, never in `marketplace.json`. Users only get an update when `version` changes, so
+  bump it (SemVer) in every PR that changes a plugin; CI enforces this.
+- **The `name` in the marketplace entry and in `plugin.json` is identical.** Released plugins are not renamed: use
+  `displayName` for the label, and `renames` in `marketplace.json` if a rename is unavoidable.
+- **Plugins are self-contained.** Only the plugin folder is copied to the user's cache: no `../`, no symlinks out,
+  no shared files outside the folder. Use `${CLAUDE_PLUGIN_ROOT}` in hooks and MCP configs, and
+  `${CLAUDE_PLUGIN_DATA}` for persistent data.
+- **No custom keys in JSON.** Claude Code ignores unknown keys (a typo silently does nothing) and `--strict` in CI
+  rejects them. Put free-form data in `metadata`.
+- **No Git LFS or submodules** for plugin files.
+- **Forward slashes `/` in paths**, LF line endings (see `.gitattributes`).
+- **Plugin names must not start with `claude-`, `anthropic-` or `cc-plugin-`**: they are reserved.
+- **No secrets in the repository.** Plugins ask for tokens through `userConfig` with `"sensitive": true`.
+- A `CLAUDE.md` inside a plugin is not loaded; put instructions in a skill.
