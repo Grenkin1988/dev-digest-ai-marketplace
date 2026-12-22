@@ -7,11 +7,59 @@
   },
   "plugins": [
     {
-      "name": "example-plugin",
-      "source": "./plugins/example-plugin",
-      "description": "Example plugin showing the structure of a skill in this marketplace",
-      "category": "examples",
-      "tags": ["example", "template"]
+      "name": "engineering-practices",
+      "source": "./plugins/engineering-practices",
+      "description": "Coding skills for TypeScript projects: React, Next.js, Fastify, Drizzle, Postgres, Zod, architecture, testing, security and diagrams",
+      "category": "development",
+      "tags": [
+        "react",
+        "nextjs",
+        "fastify",
+        "typescript",
+        "architecture",
+        "testing",
+        "security"
+      ]
+    },
+    {
+      "name": "research-tools",
+      "source": "./plugins/research-tools",
+      "description": "Read-only researcher agent that answers one question about a repository or external docs, with cited evidence",
+      "category": "research",
+      "tags": [
+        "research",
+        "documentation",
+        "codebase",
+        "read-only"
+      ]
+    },
+    {
+      "name": "architecture-review",
+      "source": "./plugins/architecture-review",
+      "description": "Read-only agent that reviews a diff against the project's layer boundaries, placement and import rules",
+      "category": "code-review",
+      "tags": [
+        "architecture",
+        "review",
+        "read-only",
+        "layers"
+      ]
+    },
+    {
+      "name": "sdd-engineering",
+      "source": "./plugins/sdd-engineering",
+      "description": "Spec Driven Development workflow: spec, audited plan, test-first implementation by lanes, review and retrospective",
+      "category": "workflow",
+      "tags": [
+        "sdd",
+        "spec-driven-development",
+        "planning",
+        "workflow",
+        "agents"
+      ]
     }
-  ]
+  ],
+  "renames": {
+    "example-plugin": null
+  }
 }

@@ -1,0 +1,19 @@
+{
+  "name": "engineering-practices",
+  "version": "1.0.0",
+  "description": "Coding skills for TypeScript projects: React, Next.js, Fastify, Drizzle, Postgres, Zod, architecture, testing, security and diagrams",
+  "author": {
+    "name": "Grenkin1988",
+    "url": "https://github.com/Grenkin1988"
+  },
+  "repository": "https://github.com/Grenkin1988/dev-digest-ai-marketplace",
+  "keywords": [
+    "react",
+    "nextjs",
+    "fastify",
+    "typescript",
+    "architecture",
+    "testing",
+    "security"
+  ]
+}

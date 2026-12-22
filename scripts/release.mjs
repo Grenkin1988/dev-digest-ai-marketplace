@@ -79,7 +79,16 @@ const setVersion = (p, version) => {
   writeJson(p.manifest, manifest);
 };
 
-const tagName = (name, version) => `${name}-v${version}`;
+// Claude Code resolves dependency ranges only through "<plugin>--v<version>" tags.
+const tagName = (name, version) => `${name}--v${version}`;
+const legacyTagName = (name, version) => `${name}-v${version}`; // releases before 2026-12-22
+const tagExists = (t) => gitOk("rev-parse", "--verify", "--quiet", `refs/tags/${t}`);
+
+// ---------- changelog ----------
+const changelogPath = (p) => join(p.dir, "CHANGELOG.md");
+const readChangelog = (p) => (existsSync(changelogPath(p)) ? readFileSync(changelogPath(p), "utf8").replace(/\r\n/g, "\n") : "");
+const hasSection = (text, version) =>
+  text.split("\n").some((l) => new RegExp(`^## ${version.replace(/\./g, "\\.")} - \\d{4}-\\d{2}-\\d{2}\\s*$`).test(l));
 
 const requireCleanTree = () => {
   if (git("status", "--porcelain")) fail("working tree has uncommitted changes; commit or stash them first");
@@ -96,6 +105,7 @@ function bump(name, level) {
   if (compare(target, current) <= 0) fail(`new version ${target} must be higher than ${current}`);
   setVersion(p, target);
   console.log(`${name}: ${current} -> ${target}`);
+  console.log(`Add a "## ${target} - YYYY-MM-DD" section to ${changelogPath(p)}.`);
   console.log(`Next: commit "${p.manifest}" with your change and open a PR. The tag ${tagName(name, target)} is created after merge.`);
 }
 
@@ -111,7 +121,7 @@ function tag(target, ...flags) {
     const p = plugin(name);
     const version = versionOf(p);
     const t = tagName(name, version);
-    if (gitOk("rev-parse", "--verify", "--quiet", `refs/tags/${t}`)) {
+    if (tagExists(t)) {
       console.log(`${t}: already exists, skipped`);
       continue;
     }
@@ -133,19 +143,26 @@ function rollback(name, version) {
   if (!parse(version)) fail(`"${version}" is not X.Y.Z`);
   requireCleanTree();
   const p = plugin(name);
-  const t = tagName(name, version);
-  if (!gitOk("rev-parse", "--verify", "--quiet", `refs/tags/${t}`))
-    fail(`tag ${t} not found (run "git fetch --tags" or check "git tag -l '${name}-v*'")`);
+  const t = [tagName(name, version), legacyTagName(name, version)].find(tagExists);
+  if (!t) fail(`tag ${tagName(name, version)} not found (run "git fetch --tags" or check "git tag -l '${name}-*'")`);
 
   const current = versionOf(p);
   if (compare(version, current) >= 0) fail(`${version} is not older than the current version ${current}`);
   const target = next(current, "patch");
+
+  const changelog = readChangelog(p); // keep the history of the version being rolled back
 
   // Replace the plugin folder with its content at the tag (also removes files added since then).
   git("rm", "-r", "-q", "--", p.dir);
   git("checkout", t, "--", p.dir);
   setVersion(p, target);
   git("add", "--", p.manifest);
+  if (changelog) {
+    const section = `## ${target} - ${new Date().toISOString().slice(0, 10)}\n\n- Rolled back to ${version}.\n\n`;
+    const at = changelog.search(/^## /m);
+    writeFileSync(changelogPath(p), at === -1 ? `${changelog.trimEnd()}\n\n${section}` : changelog.slice(0, at) + section + changelog.slice(at));
+    git("add", "--", changelogPath(p));
+  }
 
   // The catalog entry is not restored automatically: point out differences.
   const entryNow = JSON.stringify(readJson(MARKETPLACE).plugins.find((e) => e.name === name));
@@ -171,6 +188,8 @@ function checkBump(base) {
     if (!changed.some((f) => f.startsWith(dir + "/"))) continue;
     const p = plugin(name);
     const now = versionOf(p);
+    if (!hasSection(readChangelog(p), now))
+      problems.push(`${name}: ${changelogPath(p)} has no "## ${now} - YYYY-MM-DD" section`);
     let before;
     try {
       before = JSON.parse(git("show", `${base}:${p.manifest}`)).version;

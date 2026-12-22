@@ -30,10 +30,10 @@ Before you start, read:
 
 ## Adding a new plugin
 
-1. Copy the template: `cp -r plugins/example-plugin plugins/<plugin-name>`.
-2. Edit `plugins/<plugin-name>/.claude-plugin/plugin.json`: set `name`, `description` (English), `author`,
-   and `version` to `0.1.0`.
-3. Replace the example skill with your own components.
+1. Copy the smallest plugin as a starting point: `cp -r plugins/research-tools plugins/<plugin-name>`.
+2. Edit `plugins/<plugin-name>/.claude-plugin/plugin.json`: set `name`, `description` (English), `author`, `keywords`,
+   and `version` to `0.1.0`. Replace the contents of `CHANGELOG.md` with a section for that version (see [docs/RELEASES.md](docs/RELEASES.md#changelog)).
+3. Replace the copied agent with your own components.
 4. Add an entry to `.claude-plugin/marketplace.json`:
    ```json
    {
@@ -52,7 +52,7 @@ Before you start, read:
 ## Changing an existing plugin
 
 - Bump the version with `node scripts/release.mjs bump <plugin> <patch|minor|major>` according to
-  [docs/RELEASES.md](docs/RELEASES.md). Without a bump users never receive the change, and CI fails the PR.
+  [docs/RELEASES.md](docs/RELEASES.md), and add a section to the plugin's `CHANGELOG.md`. Without a bump users never receive the change, and CI fails the PR.
 - Release tags are created by CI after merge; to undo a bad release use
   `node scripts/release.mjs rollback <plugin> <good-version>` (see [Rollback](docs/RELEASES.md#rollback)).
 - Do not rename the plugin or its skills without a MAJOR bump and an entry in `renames`.

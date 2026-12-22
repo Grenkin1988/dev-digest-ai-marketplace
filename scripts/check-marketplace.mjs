@@ -3,6 +3,8 @@
 //  - every relative-path plugin source exists on disk;
 //  - the entry name matches plugin.json `name` (otherwise installs fail with "not found");
 //  - `version` is set in plugin.json only, never in both places;
+//  - declared dependencies exist in this marketplace and their current version is in range;
+//  - copies of the read-only Bash guard are identical (plugins cannot share files);
 //  - no plugin uses Git LFS pointers or files outside its own directory (symlinks out);
 //  - all descriptions (catalog, plugin.json, skill/agent frontmatter) and all repository text are in English.
 import { readFileSync, existsSync, statSync, readdirSync, lstatSync, realpathSync } from "node:fs";
@@ -25,7 +27,8 @@ const marketplace = readJson(join(root, ".claude-plugin", "marketplace.json"));
 if (!marketplace) finish();
 
 // Descriptions must be in English: reject any letter outside the Latin script.
-const NON_LATIN_LETTER = /[^\P{L}\p{Script=Latin}]/u;
+// A Greek letter on its own (a math symbol) and the info sign are not text in another language.
+const NON_LATIN_LETTER = /(?!(?<!\p{L})(?:\p{Script=Greek}|\u2139)(?!\p{L}))[^\P{L}\p{Script=Latin}]/u;
 const checkEnglish = (where, text) => {
   if (typeof text === "string" && NON_LATIN_LETTER.test(text))
     errors.push(`${where}: description must be in English`);
@@ -33,6 +36,8 @@ const checkEnglish = (where, text) => {
 checkEnglish("marketplace.json", marketplace.description ?? marketplace.metadata?.description);
 
 const seen = new Set();
+const manifests = new Map();
+const guards = [];
 for (const entry of marketplace.plugins ?? []) {
   const label = `plugin "${entry.name}"`;
   if (seen.has(entry.name)) errors.push(`${label}: duplicate name`);
@@ -54,6 +59,7 @@ for (const entry of marketplace.plugins ?? []) {
   if (existsSync(manifestPath)) {
     const manifest = readJson(manifestPath);
     if (manifest) {
+      manifests.set(entry.name, manifest);
       checkEnglish(`${label} (plugin.json)`, manifest.description);
       if (manifest.name !== entry.name)
         errors.push(`${label}: plugin.json name "${manifest.name}" differs from marketplace entry name`);
@@ -64,7 +70,34 @@ for (const entry of marketplace.plugins ?? []) {
     }
   }
 
+  const guard = join(dir, "hooks", "readonly-bash.mjs");
+  if (existsSync(guard)) guards.push({ path: relative(root, guard).split(sep).join("/"), text: readFileSync(guard, "utf8") });
+
   walk(dir, dir, label);
+}
+
+for (const g of guards.slice(1))
+  if (g.text !== guards[0].text) errors.push(`${g.path} differs from ${guards[0].path}; keep the copies identical`);
+
+for (const [name, manifest] of manifests)
+  for (const dep of manifest.dependencies ?? []) {
+    const { name: depName, version: range, marketplace: other } = typeof dep === "string" ? { name: dep } : dep;
+    if (other || depName.includes("@")) continue; // from another marketplace
+    if (!seen.has(depName)) errors.push(`plugin "${name}": dependency "${depName}" is not in this marketplace`);
+    else if (range && manifests.has(depName) && inCaretRange(manifests.get(depName).version, range) === false)
+      errors.push(`plugin "${name}": dependency "${depName}" is ${manifests.get(depName).version}, outside ${range}`);
+  }
+
+// Only "^X.Y.Z" is checked; other range forms return undefined (Claude Code checks them at load time).
+function inCaretRange(version, range) {
+  const r = /^\^(\d+)\.(\d+)\.(\d+)$/.exec(range);
+  const v = /^(\d+)\.(\d+)\.(\d+)$/.exec(version ?? "");
+  if (!r || !v) return undefined;
+  const [a, b] = [v.slice(1).map(Number), r.slice(1).map(Number)];
+  const fixed = b.findIndex((n) => n > 0); // the leftmost non-zero part must not change
+  const same = a.slice(0, fixed + 1).every((n, i) => n === b[i]);
+  const cmp = a.map((n, i) => n - b[i]).find((d) => d !== 0) ?? 0;
+  return same && cmp >= 0;
 }
 
 function walk(pluginDir, current, label) {

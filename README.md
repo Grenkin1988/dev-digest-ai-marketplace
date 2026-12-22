@@ -9,14 +9,14 @@ In a Claude Code session:
 
 ```
 /plugin marketplace add Grenkin1988/dev-digest-ai-marketplace
-/plugin install example-plugin@dev-digest
+/plugin install sdd-engineering@dev-digest
 ```
 
 Or from a terminal:
 
 ```
 claude plugin marketplace add Grenkin1988/dev-digest-ai-marketplace
-claude plugin install example-plugin@dev-digest
+claude plugin install sdd-engineering@dev-digest
 ```
 
 Auto-update is off by default for third-party marketplaces. Turn it on in `/plugin` → Marketplaces, or update
@@ -35,13 +35,13 @@ Add this to your project's `.claude/settings.json`:
     }
   },
   "enabledPlugins": {
-    "example-plugin@dev-digest": true
+    "sdd-engineering@dev-digest": true
   }
 }
 ```
 
 `enabledPlugins` does not install anything by itself: each team member runs
-`claude plugin install example-plugin@dev-digest --scope project` once.
+`claude plugin install sdd-engineering@dev-digest --scope project` once.
 
 ## Documentation
 
@@ -52,13 +52,17 @@ Add this to your project's `.claude/settings.json`:
 | [docs/RELEASES.md](docs/RELEASES.md) | Versioning (SemVer), releases, rollback, and how updates reach users |
 | [docs/SECURITY.md](docs/SECURITY.md) | Security rules for plugins and how to report a vulnerability |
 | [docs/SITE-SPEC.md](docs/SITE-SPEC.md) | Specification of the catalog web app in [site/](site) |
+| [docs/SDD-PLUGINS-SPEC.md](docs/SDD-PLUGINS-SPEC.md) | Specification of the Spec Driven Development plugins |
 | [CODEOWNERS](CODEOWNERS) | Who is requested for review automatically |
 
 ## Plugins
 
 | Plugin | Description |
 |---|---|
-| [example-plugin](plugins/example-plugin) | Example plugin structure with a `hello` skill |
+| [sdd-engineering](plugins/sdd-engineering) | Spec Driven Development workflow: spec, audited plan, test-first implementation by lanes, review and retrospective. Installs the three plugins below |
+| [engineering-practices](plugins/engineering-practices) | 14 coding skills: React, Next.js, Fastify, Drizzle, Postgres, Zod, TypeScript, architecture, testing, security, diagrams |
+| [architecture-review](plugins/architecture-review) | Read-only agent that reviews a diff against the project's architecture |
+| [research-tools](plugins/research-tools) | Read-only agent that answers one question with cited evidence |
 
 ## Repository layout
 
@@ -75,15 +79,15 @@ scripts/release.mjs                 version bumps, release tags, rollback (see d
 docs/                               guidelines, releases, security, site spec
 site/                               searchable catalog web app for GitHub Pages (see site/README.md)
 .github/workflows/validate.yml      CI validation on every PR and push to main
-.github/workflows/release.yml       automatic <plugin>-v<version> tags after merge to main
+.github/workflows/release.yml       automatic <plugin>--v<version> tags after merge to main
 .github/pull_request_template.md    PR template with a checklist
 CODEOWNERS, CONTRIBUTING.md         reviewers and contribution workflow
 ```
 
 ## Adding a plugin
 
-1. Copy `plugins/example-plugin` to `plugins/<new-name>`.
-2. In `plugin.json`, set `name` (kebab-case), an English `description`, and `version` `0.1.0`.
+1. Copy `plugins/research-tools`, the smallest plugin, to `plugins/<new-name>` and replace its contents with your own.
+2. In `plugin.json`, set `name` (kebab-case), an English `description`, and `version` `0.1.0`. Start a new `CHANGELOG.md`.
 3. Add an entry to `.claude-plugin/marketplace.json` with the same `name` and `"source": "./plugins/<new-name>"`.
 4. Check it locally:
    ```

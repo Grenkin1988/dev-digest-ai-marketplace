@@ -1,10 +1,25 @@
 {
   "collections": [
     {
-      "id": "getting-started",
-      "title": "Start here",
-      "description": "The example plugin and its skill: check that the marketplace works, then copy the structure.",
-      "items": ["plugin:example-plugin", "skill:example-plugin/hello"]
+      "id": "spec-driven-development",
+      "title": "Spec Driven Development",
+      "description": "From a feature request to reviewed code: write a spec, audit the plan, run it, look back.",
+      "items": [
+        "plugin:sdd-engineering",
+        "agent:sdd-engineering/spec-creator",
+        "agent:sdd-engineering/implementation-planner",
+        "skill:sdd-engineering/run-plan",
+        "skill:sdd-engineering/workflow-retro"
+      ]
+    },
+    {
+      "id": "read-only-helpers",
+      "title": "Read-only helpers",
+      "description": "Agents that investigate or review and never edit your files.",
+      "items": [
+        "agent:research-tools/researcher",
+        "agent:architecture-review/architecture-reviewer"
+      ]
     }
   ]
 }

@@ -1,0 +1,22 @@
+{
+  "name": "architecture-review",
+  "version": "1.0.0",
+  "description": "Read-only agent that reviews a diff against the project's layer boundaries, placement and import rules",
+  "author": {
+    "name": "Grenkin1988",
+    "url": "https://github.com/Grenkin1988"
+  },
+  "repository": "https://github.com/Grenkin1988/dev-digest-ai-marketplace",
+  "keywords": [
+    "architecture",
+    "review",
+    "read-only",
+    "layers"
+  ],
+  "dependencies": [
+    {
+      "name": "engineering-practices",
+      "version": "^1.0.0"
+    }
+  ]
+}
