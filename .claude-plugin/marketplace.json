@@ -1,0 +1,17 @@
+{
+  "name": "dev-digest",
+  "description": "Dev Digest AI: каталог плагінів для Claude Code",
+  "owner": {
+    "name": "Grenkin1988",
+    "url": "https://github.com/Grenkin1988"
+  },
+  "plugins": [
+    {
+      "name": "example-plugin",
+      "source": "./plugins/example-plugin",
+      "description": "Плагін-приклад: показує структуру skill-а в цьому маркетплейсі",
+      "category": "examples",
+      "tags": ["example", "template"]
+    }
+  ]
+}

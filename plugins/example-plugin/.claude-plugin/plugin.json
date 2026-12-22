@@ -1,0 +1,11 @@
+{
+  "name": "example-plugin",
+  "version": "0.1.0",
+  "description": "Плагін-приклад: показує структуру skill-а в цьому маркетплейсі",
+  "author": {
+    "name": "Grenkin1988",
+    "url": "https://github.com/Grenkin1988"
+  },
+  "repository": "https://github.com/Grenkin1988/dev-digest-ai-marketplace",
+  "keywords": ["example", "template"]
+}

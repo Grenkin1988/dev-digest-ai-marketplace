@@ -1,0 +1,36 @@
+name: Validate marketplace
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Official validation (warnings fail)
+        run: claude plugin validate . --strict
+
+      - name: Extra checks (paths, names, versions, LFS, symlinks)
+        run: node scripts/check-marketplace.mjs .
+
+      - name: Test install from this checkout
+        run: |
+          claude plugin marketplace add ./
+          for name in $(node -e 'for (const p of require("./.claude-plugin/marketplace.json").plugins) console.log(p.name)'); do
+            claude plugin install "$name@dev-digest"
+          done
+          claude plugin list
