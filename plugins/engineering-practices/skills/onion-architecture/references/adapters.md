@@ -1,33 +1,33 @@
 # Ports and adapters for external systems
 
-Primary (driving) adapters call into the app: Fastify routes, job handlers and tests.
-Secondary (driven) adapters are called by the app through ports: Postgres, GitHub, git, LLMs,
+Primary (driving) adapters call into the app: routes, job handlers and tests.
+Secondary (driven) adapters are called by the app through ports: databases, external APIs, LLMs,
 the filesystem and secrets (Cockburn).
 
 ## Where things go
 
+Paths follow the example layout in `SKILL.md`; map them to the project's own.
+
 | Piece | Location |
 |---|---|
-| Port used by the server **and** reviewer-core, or by several modules | `src/vendor/shared/adapters.ts` (e.g. `LLMProvider` :82, `GitHubClient` :143, `GitClient` :205, `SecretsProvider` :281). Coordinate before editing. |
+| Port used by several modules or packages | next to the shared contracts, e.g. `src/contracts/ports.ts` (`PaymentGateway`, `LLMProvider`, `SecretsProvider`) |
 | Port used by one module only | `modules/<name>/ports.ts` |
-| Facade over several libraries | an interface in the module (`repo-intel/types.ts:137` `RepoIntel`) and a service implementing it. Callers never import the libraries. |
-| Implementation | `src/adapters/<system>/<impl>.ts` (e.g. `adapters/github/octokit.ts`, `adapters/git/simple-git.ts`) |
-| Wiring | a `Container` getter (lazy) plus a `ContainerOverrides` field |
-| Test double | `src/adapters/mocks.ts` (`MockGitHubClient` :130, `MockLLMProvider` :58, …) |
+| Facade over several libraries | an interface in the module and a service implementing it. Callers never import the libraries. |
+| Implementation | `src/adapters/<system>/<impl>.ts`, e.g. `adapters/payments/stripe.ts` |
+| Wiring | the composition root (lazy when creation is expensive), with a way to override it in tests |
+| Test double | one shared fake per port, e.g. `src/adapters/fakes.ts` |
 
 ## Rules
 
 1. **Ports speak the domain's language**: contract types and plain values, never SDK types
-   (`Octokit` responses, `SimpleGit` results, OpenAI message objects).
+   (a Stripe `Charge`, an OpenAI message object).
 2. **Adapters translate and parse**: map SDK responses to contract types, and parse untrusted
-   external payloads with Zod before returning them.
-3. **Secrets only through `SecretsProvider`** (`adapters/secrets/local.ts`). Adapters get a
-   `getToken`-style callback (see `container.ts` `git` getter), and the token never goes into
-   URLs or logs.
-4. **Degrade, don't throw, when a capability is optional**: the `RepoIntel` "degraded contract"
-   (header of `repo-intel/types.ts`) returns `[]`/`degraded: true` so callers fall back. Use
-   this for enrichment features.
-5. **Every new adapter ships with a mock** and is reachable through `ContainerOverrides`, so the
+   external payloads with a schema before returning them.
+3. **Secrets come from one place** (a secrets port or the config object). Adapters get a
+   `getToken`-style callback or the value itself, and it never goes into URLs or logs.
+4. **Degrade, don't throw, when a capability is optional**: return an empty result plus
+   `degraded: true` so callers fall back. Use this for enrichment features only.
+5. **Every new adapter ships with a fake** that tests can inject, so the
    app can run "without either a UI or a database" in tests.
-6. **Keep one implementation per port in the Container**. Selection logic (which LLM provider)
-   lives in the Container or a factory in `adapters/`, not in services.
+6. **Selection logic** (which provider to use) lives in the composition root or a factory in the adapters,
+   not in services.

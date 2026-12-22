@@ -2,13 +2,13 @@
 name: frontend-architecture
 description: "Frontend UI architecture and code organization for React + Next.js (App Router) apps: where components, route UI, constants, helpers/utils, lib clients, hooks, business logic and data-access code live; how to split a component into a folder; import direction and boundaries; barrel-file policy; when to promote colocated code to shared. Use whenever you create a new component, screen, route, hook, helper or constants file, decide where a file belongs, split a large component, move logic out of JSX, or review a PR for structure and placement, even if the user doesn't say 'architecture' (e.g. 'where should this go', 'folder structure', 'utils vs helpers', 'where to put business logic', 'this page is too big'). Not for render performance, hook correctness or Next.js caching: use react-best-practices / next-best-practices for those."
 metadata:
-  version: "1.1.0"
+  version: "2.0.0"
   tags: react, nextjs, architecture, folder-structure, code-organization, frontend
 ---
 
 # Frontend UI Architecture
 
-Where code lives in a React + Next.js App Router app, and why. Version 1.1.0. Sources and
+Where code lives in a React + Next.js App Router app, and why. Version 2.0.0. Sources and
 changelog are in [README.md](README.md).
 
 The aim is a codebase where a developer can guess where a file is before searching. Each rule
@@ -23,11 +23,11 @@ below serves one of three goals:
 memoization → `react-best-practices`. Next.js file conventions, caching, RSC serialization,
 bundling → `next-best-practices`. Here, rendering only comes up where it decides where code goes.
 
-**Project profile:** if the repo has a profile in `references/` (e.g. `references/devdigest.md`
-for DevDigest's `client/`), read it first. A profile maps these general rules onto the repo's
-actual folders and lists accepted deviations. Where a profile and this file disagree, the
-profile wins inside that repo, because consistency with the existing codebase beats
-consistency with a guide.
+**Project conventions first.** Paths below are an example layout. Before you create or move files, read what
+the repo says about its own structure (`AGENTS.md`/`CLAUDE.md`, architecture docs,
+`.claude/sdd-profile.md`, lint boundaries) and look at a neighbouring screen. Map the general rules onto its
+actual folders. Where the repo's documented rules and this file disagree, the repo wins, because
+consistency with the existing codebase beats consistency with a guide.
 
 ---
 
@@ -304,7 +304,7 @@ When reviewing or finishing a change, check:
 - [ ] Imports respect `shared → features → app`. No cross-feature imports, no reaching into
       another folder's internals, no new `export *` or aggregating barrels.
 - [ ] Route files are thin. `'use client'` is as low in the tree as practical.
-- [ ] The project profile's conventions (if any) are followed, and deviations are intentional.
+- [ ] The project's own conventions are followed, and deviations are intentional.
 
 When reporting a structural problem, name the rule, the file:line, and the concrete move. For
 example: "`<fn>` in `<File>.tsx:<line>` is a domain rule used by two screens (§6) → move it to

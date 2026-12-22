@@ -1,4 +1,4 @@
-import type { LLMProvider } from '@devdigest/shared';
+import type { LLMProvider } from './llm.js';
 
 export const MAX_TITLE_LENGTH = 72;
 

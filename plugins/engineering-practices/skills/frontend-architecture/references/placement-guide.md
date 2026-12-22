@@ -1,8 +1,7 @@
 # Placement guide: "I have X, where does it go?"
 
 A lookup table for the placement algorithm in `SKILL.md` §1, followed by before/after examples.
-Paths use the generic layout. A project profile (for example `devdigest.md`) maps them to real
-folders.
+Paths use the example layout; map them to the project's real folders.
 
 ## Lookup table
 

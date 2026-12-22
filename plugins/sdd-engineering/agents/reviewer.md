@@ -126,7 +126,7 @@ as blocking, kind `verify`.
 6. **Architecture**, on the production files. The project's own rules come first (profile,
    `AGENTS.md`/`CLAUDE.md`, architecture docs). The two preloaded coding skills add
    principles; apply one only where the project has that shape. Their paths and names are
-   examples from another codebase. Read a skill's `references/*.md` only for a file that needs it:
+   examples. Read a skill's `references/*.md` only for a file that needs it:
    - **backend:** entry point → service → repository; no entry point touching the database; a
      service takes narrow dependencies, not the whole container; SDKs and environment
      reads only in adapters and config; no imports from inner to outer layers; a new

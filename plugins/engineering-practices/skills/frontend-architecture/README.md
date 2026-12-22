@@ -1,6 +1,6 @@
 # Frontend Architecture Skill
 
-**Version:** 1.0.0 (2026-11-24) · **Scope:** Frontend (React + Next.js App Router)
+**Version:** 2.0.0 (2026-12-22) · **Scope:** Frontend (React + Next.js App Router)
 
 ## Motivation
 
@@ -28,21 +28,19 @@ performance and hook correctness to avoid duplicating the two skills above.
 | [references/placement-guide.md](references/placement-guide.md) | on demand | "I have X → it goes in Y" lookup table + before/after examples |
 | [references/nextjs-app-router.md](references/nextjs-app-router.md) | on demand | Next.js strategies, route-file responsibilities, server/client boundary, choosing the data path, FSD/`features/*` alternatives |
 | [references/enforcement.md](references/enforcement.md) | on demand | ESLint configs: `import/no-restricted-paths`, `eslint-plugin-boundaries`, barrel policy, `import/no-cycle` |
-| [references/devdigest.md](references/devdigest.md) | on demand, in this repo | Project profile: the general rules mapped onto `client/src`, plus accepted deviations |
 
-`SKILL.md` stays general so the skill works in other React/Next.js projects. Repo-specific
-conventions live in a **project profile** under `references/`, and inside that repo the
-profile takes precedence.
+The skill is general and works in any React/Next.js project. A repo's own conventions live in that repo
+(`AGENTS.md`, architecture docs, lint rules) and take precedence.
 
 ### Decisions taken in v1.0.0
 
 | Question | Decision | Why |
 |----------|----------|-----|
-| General vs. project-specific | General `SKILL.md` + DevDigest profile | Reusable across projects without losing the local conventions |
-| Barrel files | **Narrow public API only:** `index.ts` per component/module folder with explicit named exports. No `export *`, no aggregating barrels | Keeps the real benefit (declared public surface) while avoiding the costs TkDodo and Bulletproof React document (module bloat, cycles, slow dev/test). Matches most existing DevDigest code |
-| Route UI placement | **`_components` + promote:** route-private UI in `app/<route>/_components`, promoted to `src/components` on its second use | Next.js-native colocation, already the DevDigest convention. `features/*` and FSD are described as alternatives, not defaults |
+| General vs. project-specific | General rules here, conventions in the project's own docs | Reusable across projects without overriding local conventions |
+| Barrel files | **Narrow public API only:** `index.ts` per component/module folder with explicit named exports. No `export *`, no aggregating barrels | Keeps the real benefit (declared public surface) while avoiding the costs TkDodo and Bulletproof React document (module bloat, cycles, slow dev/test). |
+| Route UI placement | **`_components` + promote:** route-private UI in `app/<route>/_components`, promoted to `src/components` on its second use | Next.js-native colocation. `features/*` and FSD are described as alternatives, not defaults |
 | Business logic | view → hooks → model (pure TS) → data/gateway | Juntao Qiu (martinfowler.com), react.dev custom hooks/reducers, Bespoyasov's clean architecture, scaled down for small rules |
-| Next.js data path | Pick one: separate API + TanStack Query, *or* DAL + Server Actions | Two paths for one resource means two caches. DevDigest uses the separate Fastify API |
+| Next.js data path | Pick one: separate API + TanStack Query, *or* DAL + Server Actions | Two paths for one resource means two caches and two sources of truth |
 
 ## Versioning
 
@@ -50,16 +48,16 @@ The version lives in `SKILL.md` frontmatter (`metadata.version`) and at the top 
 Bump it in the same change that edits the skill:
 
 - **MAJOR**: a rule is reversed or removed (e.g. barrel policy changes).
-- **MINOR**: a new rule, section, reference file or project profile.
-- **PATCH**: wording, examples, links, or a profile refresh after the code moved.
+- **MINOR**: a new rule, section or reference file.
+- **PATCH**: wording, examples, links.
 
 ### Changelog
 
-- **1.1.0** (2026-11-24): DevDigest profile updated after the cleanup: key factories in `lib/hooks/keys.ts`, thin route files with `<Name>View`, explicit barrels, `@/` imports, `ConfirmDialog`, route `error.tsx`/`loading.tsx`, and ESLint (`client/eslint.config.mjs`) enforcing §9. The fixed items left "Known deviations".
+- **2.0.0** (2026-12-22): the project profile was removed; conventions come from the project's own docs.
 - **1.0.0** (2026-11-24): Initial version. Placement algorithm, layout, component splitting,
   constants, utils/lib, business-logic layering, data layer, Next.js App Router architecture,
   boundaries and barrel policy, review checklist. References: placement guide, Next.js,
-  enforcement, DevDigest profile.
+  enforcement.
 
 ## Sources
 
@@ -175,7 +173,7 @@ compromise over FSD's slice-wide `index.ts`.
 | A | [Next.js — Project structure and organization](https://nextjs.org/docs/app/getting-started/project-structure) | Three official strategies: project files outside `app/`, top-level folders inside `app/`, or split by feature/route. Route groups and private folders. |
 | A | [Next.js — Layouts and Pages](https://nextjs.org/docs/app/getting-started/layouts-and-pages) | What belongs in `page`/`layout`: route entry points, not feature logic. |
 | A | [Next.js — Route Groups](https://nextjs.org/docs/app/api-reference/file-conventions/route-groups) | `(group)` folders organize by section or team and give separate layouts without changing URLs. |
-| A | [Next.js — Colocation / private folders](https://nextjs.org/docs/app/building-your-application/routing/colocation) | `_components`, `_lib` next to the route. Matches the current DevDigest convention. |
+| A | [Next.js — Colocation / private folders](https://nextjs.org/docs/app/building-your-application/routing/colocation) | `_components`, `_lib` next to the route. |
 | B | [Feature-Sliced Design — Usage with Next.js](https://feature-sliced.design/docs/guides/tech/with-nextjs) | Official FSD guide: keep Next's `app/` as a thin routing layer that re-exports FSD `pages`. Solves the `app`/`pages` name clash. |
 | C | [HackerNoon — How to deal with the Next.js App Router and FSD problem](https://hackernoon.com/how-to-deal-with-the-nextjs-app-router-and-fsd-problem) | Variant with two `app` folders: Next.js routing at the root, the FSD app layer in `src/app`. |
 | B | [Robin Wieruch — Feature-based React architecture](https://www.robinwieruch.de/react-feature-architecture/) | Feature folders in a Next.js app, with RSC and Server Actions bringing UI closer to data. |
@@ -199,7 +197,7 @@ compromise over FSD's slice-wide `index.ts`.
 | A | [Next.js — Mutating data](https://nextjs.org/docs/app/getting-started/mutating-data) | Server Functions/Actions: where they are defined (`actions.ts` modules vs. inline). |
 | A | [Next.js — Server Actions guide](https://nextjs.org/docs/app/guides/server-actions) | Actions are public endpoints, revalidation after a mutation, how to organize them. |
 | A | [Next.js — Forms guide](https://nextjs.org/docs/app/guides/forms) | Form + Action structure. Auth checks inside every action. |
-| A | [Next.js — Backend for Frontend](https://nextjs.org/docs/app/guides/backend-for-frontend) | When Next.js is only a proxy/BFF in front of a separate API, which is DevDigest's case. |
+| A | [Next.js — Backend for Frontend](https://nextjs.org/docs/app/guides/backend-for-frontend) | When Next.js is only a proxy/BFF in front of a separate API. |
 | A | [Next.js — Authentication (DAL)](https://nextjs.org/docs/app/guides/authentication) | DAL + DTO pattern. Auth checks close to data, not in layouts. |
 | A | [Next.js — Data Security](https://nextjs.org/docs/app/guides/data-security) | Three data-access approaches (HTTP API / DAL / component-level), `server-only`, env only in the DAL. |
 | A | [TanStack Query — Advanced SSR (App Router)](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr) | Prefetch in a Server Component + `HydrationBoundary`, `QueryClient` provider placement. Where the query layer sits in an App Router app. |

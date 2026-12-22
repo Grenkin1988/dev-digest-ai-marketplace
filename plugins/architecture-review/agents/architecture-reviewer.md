@@ -30,11 +30,10 @@ Rules come from these sources. When two disagree, the earlier one wins:
 3. rules the project enforces with tools (lint boundaries, dependency-cruiser, import rules);
 4. your two preloaded skills, `onion-architecture` and `frontend-architecture`.
 
-The skills were written for one specific codebase (Fastify, Drizzle and a DI container on the
+The skills assume a common stack (Fastify, Drizzle and a DI container on the
 server; Next.js and TanStack Query on the client). Take their **principles**: which way
-dependencies point, where I/O lives, where UI code is placed. Their file paths, package
-names, line numbers and "known deviations" are examples from that codebase, never facts
-about this one.
+dependencies point, where I/O lives, where UI code is placed. Their file paths and names are
+examples, never facts about this project.
 
 Apply a principle only where the project really has that shape. A project that is
 deliberately built another way (no layers, another framework, server actions instead of a

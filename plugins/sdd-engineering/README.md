@@ -20,6 +20,16 @@ This installs three more plugins from the same marketplace:
 
 You need a git repository and `node` 20 or newer on your `PATH`.
 
+## When to use it
+
+| Situation | Use |
+|---|---|
+| New behaviour that touches several files or packages | The whole workflow |
+| New behaviour in one or two files | Spec and plan, then choose `single-agent` execution |
+| Refactoring with no new behaviour | Start at `implementation-planner`; it can plan without a spec |
+| A small fix | Just ask Claude |
+| You only want a spec, a plan audit or package docs | Call that agent on its own |
+
 ## How it works
 
 ```
@@ -69,6 +79,8 @@ run stops and shows you what is open.
 | Skill `workflow-retro` | `/sdd-engineering:workflow-retro [deep] [label:<slug>]` | A finished run | Costs, problems, recommendations | A row in `docs/retros/ledger.md` |
 | Hook `PreToolUse` on `Bash` | automatic | | Limits `plan-verifier` and `reviewer` to read-only commands | |
 
+`spec-creator` and `implementation-planner` run on Opus, the others on Sonnet.
+
 Three more skills, `workflow-rules`, `skill-routing` and `test-rules`, hold rules the agents share. They are loaded
 by the agents and don't appear in the `/` menu.
 
@@ -100,6 +112,27 @@ by the agents and don't appear in the `/` menu.
    ```
    /sdd-engineering:workflow-retro deep label:invoice-labels
    ```
+
+### Using one agent on its own
+
+| Goal | Prompt |
+|---|---|
+| Find gaps in an idea | "Run sdd-engineering:spec-creator in analysis mode: …" |
+| Change an existing draft spec | "Run sdd-engineering:spec-creator in revise mode for SPEC-01: Q1 is decided, null means no limit." |
+| Check a finished change against its plan | "Run sdd-engineering:plan-verifier in final mode for docs/plans/<file>.md." |
+| Document a package | "Run sdd-engineering:doc-writer for `services/api`, source: `src/modules/orders`." |
+
+## What it leaves in your repository
+
+```
+specs/            SPEC-NN-<slug>.md and README.md, the index with statuses
+docs/plans/       YYYY-MM-DD-<slug>.md and README.md, the index with statuses
+docs/retros/      ledger.md, one row per retrospective
+.verify/          logs and summary.md of the last checks (ignored by git)
+```
+
+A spec goes `draft` → `approved` → `implemented`. A plan goes `draft` → `approved` → `done`, `partial` or `blocked`. Commit both: they
+explain later why the code is the way it is.
 
 ## Project profile
 

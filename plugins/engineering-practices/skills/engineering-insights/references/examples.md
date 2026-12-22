@@ -3,7 +3,7 @@
 The test: **"if it would be obvious to anyone reading the code — don't write it."**
 An entry must be actionable "cold": the next agent reads it and KNOWS what to do, without digging.
 
-## Vague vs useful (from the course slides, illustrative)
+## Vague vs useful
 
 | ❌ Bad (noise) | ✅ Good (lesson) |
 |---|---|
@@ -12,38 +12,38 @@ An entry must be actionable "cold": the next agent reads it and KNOWS what to do
 
 What makes the right column work: a concrete place, a concrete symptom, a concrete action, and the reason.
 
-## One example per section (format illustrations — not real findings)
+## One example per section (format illustrations from an imaginary shop — not real findings)
 
 ```
 ## What Works
-- **2026-11-20** — To reproduce a review run without GitHub, seed the PR fixture and call the service directly → skips OAuth entirely. Evidence: `server/src/modules/reviews/service.ts:42` (runReview).
+- **2026-11-20** — To reproduce a checkout without the payment provider, seed the order fixture and call the service directly → skips the redirect entirely. Evidence: `services/api/src/orders/service.ts:42` (placeOrder).
 
 ## What Doesn't Work
-- **2026-11-20** — Mocking the LLM client at module level breaks the retry wrapper (it captures the real client at import) → inject the client via the factory instead. Evidence: `reviewer-core/src/llm/client.ts:18` (createClient).
+- **2026-11-20** — Mocking the payment client at module level breaks the retry wrapper (it captures the real client at import) → inject the client via the factory instead. Evidence: `packages/payments/src/client.ts:18` (createClient).
 
 ## Codebase Patterns
-- **2026-11-20** — Review findings are deduplicated by (file, line, ruleId) before persisting, so re-runs are idempotent → never insert findings directly, go through the repository helper. Evidence: `server/src/modules/reviews/repository.ts:77` (upsertFindings).
+- **2026-11-20** — Webhook events are deduplicated by (provider, eventId) before persisting, so re-deliveries are idempotent → never insert events directly, go through the repository helper. Evidence: `services/api/src/webhooks/repository.ts:77` (upsertEvents).
 
 ## Tool & Library Notes
-- **2026-11-20** — Drizzle `onConflictDoUpdate` needs the target columns to match a unique index exactly, else Postgres errors at runtime, not at type-check → add the index first. Evidence: `server/src/db/schema.ts:120` (findings).
+- **2026-11-20** — Drizzle `onConflictDoUpdate` needs the target columns to match a unique index exactly, else Postgres errors at runtime, not at type-check → add the index first. Evidence: `services/api/src/db/schema.ts:120` (webhookEvents).
 
 ## Recurring Errors & Fixes
-- **2026-11-20** — `ERR_MODULE_NOT_FOUND` after adding a file → a relative import is missing the `.js` extension. Evidence: `server/src/modules/index.ts:3`.
+- **2026-11-20** — `ERR_MODULE_NOT_FOUND` after adding a file → a relative import is missing the `.js` extension. Evidence: `services/api/src/modules/index.ts:3`.
 
 ## Session Notes
 ### 2026-11-20
-- Added PR-size guard to the reviewer; large diffs now chunked before prompting.
-- Decided to keep chunking in reviewer-core, not server (server stays transport-only).
+- Added a size guard to the import; large files are now split before parsing.
+- Decided to keep splitting in the import package, not the API (the API stays transport-only).
 
 ## Open Questions
-- **2026-11-20** — Unclear whether repo-intel re-indexes on force-push or only on new commits; observed a stale index once, not reproduced. Evidence: `server/src/modules/repo-intel/service.ts:64` (reindex).
+- **2026-11-20** — Unclear whether search re-indexes on a price change or only on new products; observed a stale index once, not reproduced. Evidence: `services/api/src/search/service.ts:64` (reindex).
 ```
 
 ## Never write
 
 - Generic best practices ("write tests", "handle errors", "use TypeScript strictly").
 - Chat replays or step-by-step narratives of what happened — extract the lesson, not the story.
-- Things already stated in `README.md`, any `AGENTS.md`, `docs/` or `specs/` (e.g. "relative imports carry `.js`" as a bare rule is already in AGENTS.md — only write it if you add a non-obvious symptom/fix).
+- Things already stated in `README.md`, any `AGENTS.md`, `docs/` or `specs/` (e.g. "relative imports carry `.js`" as a bare rule — only write it if you add a non-obvious symptom/fix).
 - Line numbers alone as the only anchor — always add the symbol name; lines drift.
 - Unverified guesses stated as fact — those go to **Open Questions**.
 - Secrets, tokens, credentials, personal data, customer content.

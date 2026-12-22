@@ -1,6 +1,6 @@
 ---
 name: engineering-insights
-description: Captures non-obvious, verified engineering findings from the current session and appends them to the INSIGHTS.md of the module being worked in (client, server, reviewer-core, e2e). Use proactively whenever a session uncovers a surprising root cause, a dead end or failed approach, an undocumented constraint or convention, a dependency/tool quirk, a recurring error and its fix, or a decision with a non-obvious reason — and at the end of any session that solved a problem. Also use when the user says "record this", "add an insight", "wrap up", or "what did we learn".
+description: Captures non-obvious, verified engineering findings from the current session and appends them to the INSIGHTS.md of the module being worked in. Use proactively whenever a session uncovers a surprising root cause, a dead end or failed approach, an undocumented constraint or convention, a dependency/tool quirk, a recurring error and its fix, or a decision with a non-obvious reason — and at the end of any session that solved a problem. Also use when the user says "record this", "add an insight", "wrap up", or "what did we learn".
 ---
 
 # Engineering insights
@@ -20,19 +20,16 @@ Turn what this session learned into notes the next session can act on cold.
 - Decisions whose reason is not obvious from the code
 
 ## Where
-Route by the files the finding is about (touched or investigated):
+Each module or package keeps its own `INSIGHTS.md`. Route by the files the finding is about (touched or investigated):
 
-| Files under | Write to |
-|---|---|
-| `client/**` | `client/INSIGHTS.md` |
-| `server/**` (incl. `server/src/modules/repo-intel`) | `server/INSIGHTS.md` |
-| `reviewer-core/**` | `reviewer-core/INSIGHTS.md` |
-| `e2e/**` | `e2e/INSIGHTS.md` |
+1. Start at the file's folder and go up to the repo root. Write to the **first `INSIGHTS.md` you meet**.
+2. None on the way, but the project documents another place for such notes (`AGENTS.md`, `CLAUDE.md`)? Use that place.
+3. None at all? The project hasn't opted in. Don't create the file on your own: list the findings in the summary and offer
+   to create an `INSIGHTS.md` in the package. On a yes, create it with the headings below.
 
-If a finding spans several modules, split it: each module's INSIGHTS.md gets only the part relevant to it,
-phrased from that module's side (e.g. server half of an API-contract quirk → server, client half → client).
-Never copy the same whole entry into several files. Findings outside these modules (root config, `scripts/`)
-are not written — mention them in the summary instead.
+If a finding spans several modules, split it: each module's `INSIGHTS.md` gets only the part relevant to it,
+phrased from that module's side (e.g. the server half of an API-contract quirk → the server package, the client half → the
+client package). Never copy the same whole entry into several files.
 
 ## Sections (fixed — every entry goes in exactly one)
 - **What Works** — approaches and solutions that worked
@@ -43,7 +40,7 @@ are not written — mention them in the summary instead.
 - **Session Notes** — dated summary of what the session accomplished / decided
 - **Open Questions** — unresolved or unverified items (low-confidence findings go here)
 
-Never create other headings.
+Never create other headings. If an existing file uses its own headings, use the closest one instead.
 
 ## Entry format
 Append a bullet under the matching `##` section:
@@ -55,7 +52,7 @@ Append a bullet under the matching `##` section:
 **The line number is mandatory.** Every `Evidence:` path carries `:NN`, the line where the cited
 symbol is defined or where the behaviour happens. Get it with `grep -n "<symbol>" <file>` at
 write time, not from memory. Write paths relative to the repo root. With several files, give each its
-own `path:NN (symbol)`. A non-code file still gets a line, e.g. `server/package.json:11` (typecheck script).
+own `path:NN (symbol)`. A non-code file still gets a line, e.g. `package.json:11` (typecheck script).
 
 Session Notes instead group under a dated subheading:
 

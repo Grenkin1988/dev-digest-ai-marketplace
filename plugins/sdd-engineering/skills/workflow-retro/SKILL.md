@@ -136,7 +136,7 @@ Collect what you can; mark anything unavailable as `n/a` rather than guessing.
 Each recommendation names a target, a change, and the expected payoff. Examples of the *shape*:
 - *Brief:* "`implementer` for T-3 needed 2 clarifying round-trips on owned paths — add the sibling
   tasks' owned-paths to its dispatch brief." → fewer round-trips, less token churn.
-- *Duplication:* "3 agents each read `server/docs/architecture.md` (~4k tokens ×3) — have the
+- *Duplication:* "3 agents each read `docs/architecture.md` (~4k tokens ×3) — have the
   orchestrator read it once and pass the relevant excerpt." → ~8k tokens saved per run.
 - *Concurrency:* "review agents ran serially but have disjoint inputs — dispatch them in one
   message." → wall-clock down from Σ to max.
@@ -172,12 +172,12 @@ Each recommendation names a target, a change, and the expected payoff. Examples 
 ### Ledger
 Appended to `docs/retros/ledger.md` (row: <date> · <label> · agents · tokens · cost · parallelism).
 ```
-### Comparing pipelines (`/sdd-run` vs `/sdd-run-lite`)
-Label the run `sdd-<slug>` or `lite-<slug>` so the ledger shows which pipeline ran. Use `deep`
-for these runs: the in-context view has no cache split, and with prompt caching the cost is
+### Comparing runs
+Start the label with the workflow's name (`run-plan-<slug>`, `my-workflow-<slug>`) so the ledger shows what ran. Use `deep`
+to compare runs: the in-context view has no cache split, and with prompt caching the cost is
 driven by cache reads vs cache writes, not by total tokens (earlier rows are `n/a` there for
 that reason). Put the agent-start count (Agent calls + resumes) in the *agents* column. A fair
-comparison runs both pipelines on plans of similar size, ideally the same approved plan replayed
+comparison runs both workflows on plans of similar size, ideally the same approved plan replayed
 from its approval commit on a throwaway branch.
 
 ### Ledger row format (`docs/retros/ledger.md`)

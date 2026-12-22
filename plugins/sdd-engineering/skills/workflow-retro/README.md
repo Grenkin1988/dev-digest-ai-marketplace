@@ -96,6 +96,6 @@ workflow-retro/
 
 - `/run-plan` **builds** a feature (implement → test → review → fix). `workflow-retro` looks **back**
   at how that run (or any multi-agent run) performed.
-- `engineering-insights` captures durable per-module technical discoveries in
-  `<module>/insights/INSIGHTS.md`. `workflow-retro` is about the **run/process**, not the code; its
+- `engineering-insights` captures durable per-module technical discoveries in the
+  module's `INSIGHTS.md`. `workflow-retro` is about the **run/process**, not the code; its
   durable output is the `docs/retros/ledger.md` trend log.

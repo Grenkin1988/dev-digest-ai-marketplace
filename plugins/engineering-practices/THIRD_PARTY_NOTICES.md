@@ -1,7 +1,7 @@
 # Third-party notices
 
-The skills in this plugin were copied from the DevDigest repository, which had collected some of them from other
-repositories. Upstream licences are as shown by GitHub on 2026-12-22.
+The skills in this plugin come from the DevDigest repository, which had collected some of them from other
+repositories. `onion-architecture`, `frontend-architecture`, `unit-testing` and `engineering-insights` were changed to work in any project. Upstream licences are as shown by GitHub on 2026-12-22.
 
 | Skill | Upstream | Licence | Copyright |
 |---|---|---|---|

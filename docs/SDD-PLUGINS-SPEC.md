@@ -86,18 +86,19 @@ Not shipped:
 
 ## 4. Skills
 
-All 14 skills are copied **as they are in the source**, and each lives in one plugin only:
+All 14 skills come from the source, work in any project, and each lives in one plugin only:
 
 `onion-architecture`, `frontend-architecture`, `typescript-expert`, `zod`, `security`, `react-best-practices`,
 `next-best-practices`, `react-testing-library`, `unit-testing`, `fastify-best-practices`, `drizzle-orm-patterns`,
 `postgresql-table-design`, `mermaid-diagram`, `engineering-insights`.
 
 - Agents refer to them by scoped name, for example `engineering-practices:zod`.
-- Four of them contain DevDigest paths or conventions: `onion-architecture`, `frontend-architecture`, `unit-testing` and
-  `engineering-insights`. The text stays. The README says so, and the agents treat those paths as examples: the
-  project's own `AGENTS.md`/`CLAUDE.md` and profile win.
+- Four of them contained DevDigest paths or conventions and were generalised: `onion-architecture`, `frontend-architecture`,
+  `unit-testing` (with its evals) and `engineering-insights`. The rules stay; the examples are neutral and the project profile
+  `frontend-architecture/references/devdigest.md` is not shipped. The project's own `AGENTS.md`/`CLAUDE.md` and profile win.
+- `engineering-insights` adds to an existing `INSIGHTS.md` only, and asks before creating the first one.
 - `engineering-insights` must stay invocable by the model, because `implementer` preloads it.
-- `workflow-retro` goes to `sdd-engineering` with two edits: the script path becomes `${CLAUDE_PLUGIN_ROOT}/...`, since the old
+- `workflow-retro` goes to `sdd-engineering` with these edits: neutral examples; the script path becomes `${CLAUDE_PLUGIN_ROOT}/...`, since the old
   path does not exist after install, and `disable-model-invocation: true` is added, which
   [SECURITY.md](SECURITY.md) requires and which matches its own "manual only" rule.
 
@@ -151,7 +152,8 @@ fixed list, and keeps these behaviours:
 
 ## 6. Making the workflow project-independent
 
-This applies to the agents, `run-plan` and the internal skills, not to the copied skills.
+This applies to every agent, skill and script. `check-marketplace.mjs` rejects known project names and personal home folders in
+plugin files, except in `THIRD_PARTY_NOTICES.md`.
 
 **Project profile.** Facts now hard-coded in the agents move to an optional file in the user's repository,
 `.claude/sdd-profile.md`: packages, lint/typecheck/test/build/e2e commands, do-not-touch paths, folders for specs, plans and
@@ -215,13 +217,13 @@ Tested with throwaway plugins on Claude Code 2.1.346.
 - **AC-2** Each of the other three plugins shall install and work without `sdd-engineering`.
 - **AC-3** Every row of the table in section 3 shall exist in the named plugin, and no shipped file shall point to a file that is not
   shipped, except files in the user's project.
-- **AC-4** The agents, `run-plan` and internal skills shall contain no DevDigest package names, paths or commands.
-- **AC-5** The 14 skills shall match the source, apart from the excluded `evals/results/` and one `unit-testing` eval prompt that was
-  translated to English, as this repository requires.
+- **AC-4** The agents, skills and scripts shall contain no DevDigest package names, paths or commands.
+- **AC-5** IF an agent or skill refers to a component of another plugin, THEN that component shall exist and its plugin shall be a
+  declared dependency. CI checks this.
 - **AC-6** IF the spec or plan is not `approved`, THEN `run-plan` shall stop before starting any agent.
 - **AC-7** WHEN a plan has several lanes, `run-plan` shall start one `reviewer` per lane.
 - **AC-8** IF a guarded agent runs a Bash command that is not on the allowlist, THEN the hook shall block it.
 - **AC-9** The hook shall not block any Bash command from the main session or an unguarded agent.
 - **AC-10** WHEN the workflow runs in a sample repository without a profile, it shall reach spec status `implemented`.
-- **AC-11** Every copied skill shall have an entry in `THIRD_PARTY_NOTICES.md`.
+- **AC-11** Every copied skill except `next-best-practices` (section 4) shall have an entry in `THIRD_PARTY_NOTICES.md`.
 - **AC-12** `claude plugin validate . --strict`, `check-marketplace.mjs` and the CI test install shall pass.

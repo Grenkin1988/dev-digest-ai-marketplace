@@ -66,6 +66,11 @@ Required: `name`. Expected in this repo: `name`, `version`, `description`, `auth
 - When a plugin is installed, **only its own folder** is copied to
   `~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/`. No `../` paths, no symlinks pointing outside the
   plugin, no shared files elsewhere in the repo.
+- **Plugins are public and work in any project.** Name no source project, its packages, folders or line numbers in skills,
+  agents or scripts. Use neutral examples, say that paths are examples, and let the user's project docs win. Origin and copyright
+  belong in `THIRD_PARTY_NOTICES.md`. CI rejects known project names and personal home folders.
+- **Declare what you use.** An agent or skill that refers to `other-plugin:component` needs `other-plugin` in `dependencies`.
+  CI checks that the dependency is declared and the component exists.
 - Every path in `plugin.json` is relative to the plugin root and starts with `./`.
 - In hooks and MCP configs use `${CLAUDE_PLUGIN_ROOT}` for files shipped with the plugin. It changes on every
   version, so store persistent state (caches, `node_modules`) in `${CLAUDE_PLUGIN_DATA}`.

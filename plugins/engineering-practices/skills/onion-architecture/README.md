@@ -2,29 +2,23 @@
 
 ## Motivation
 
-Server modules already lean toward layers. Route headers say "transport layer only", and
-repositories say "the ONLY place that touches the table". Nothing wrote the rule down, and the
-code drifted: `pulls/routes.ts` and `polling/routes.ts` query `container.db` directly, and
-services take the whole `Container` and build their own repositories (a service locator). This
-skill makes the dependency rule explicit for our stack (Fastify, Zod contracts, Drizzle, the
-`Container`, adapters, reviewer-core) without forcing a folder refactor. Layers map onto the
-existing flat files.
+Backends drift. A route queries the database "just this once", a service takes the whole DI container, and soon
+business rules can't be tested without Postgres. This skill makes the dependency rule explicit for a common TypeScript
+stack (Fastify, Zod contracts, Drizzle, a hand-written container) without forcing a folder refactor.
 
-Decisions (2026-11-24):
-- **Flat files, not layer folders**: `constants/helpers` = domain, `service` = application,
-  `repository` = infrastructure, `routes` = presentation, `Container` = composition root.
-- **Guidance only, no automated enforcement yet.** `dependency-cruiser` is already a server
-  dependency, so a `forbidden` ruleset (`depcruise src --validate`) would be the natural
-  follow-up (see "Enforcement" below).
-- **New and changed code only.** Known deviations are listed in `SKILL.md` §6.
+Decisions:
+- **Roles, not folders.** The rings map onto files: `constants/helpers` = domain, `service` = application,
+  `repository` = infrastructure, `routes` = presentation, the container = composition root.
+- **The project wins.** Paths are an example layout. Documented project rules take precedence.
+- **New and changed code only.** Old deviations are handled as in `SKILL.md` §6.
 
 ## Files
 
 | File | Holds |
 |---|---|
-| [SKILL.md](SKILL.md) | ring table, placement algorithm, per-tool summary, checklists, known deviations |
-| [examples.md](examples.md) | before/after from real code |
-| [references/layers.md](references/layers.md) | rationale per ring, edge cases (`platform/*`, `vendor/shared`, reviewer-core) |
+| [SKILL.md](SKILL.md) | ring table, placement algorithm, per-tool summary, checklists, existing deviations |
+| [examples.md](examples.md) | before/after examples |
+| [references/layers.md](references/layers.md) | rationale per ring, edge cases (platform code, shared contracts, domain packages) |
 | [references/fastify.md](references/fastify.md) | routes and job handlers as driving adapters |
 | [references/zod-contracts.md](references/zod-contracts.md) | contracts as boundary DTOs, parse-don't-validate |
 | [references/drizzle.md](references/drizzle.md) | repositories, tenancy, transactions |
@@ -71,10 +65,11 @@ All links were opened on 2026-11-24.
 - B — [Alexis King: Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/)
 - A — [Zod docs](https://zod.dev/)
 
-### Enforcement (future work)
+### Enforcement
 - A — [dependency-cruiser rules reference](https://github.com/sverweij/dependency-cruiser/blob/main/doc/rules-reference.md)
 - C — [Atomic Object: restrict imports with dependency-cruiser](https://spin.atomicobject.com/dependency-cruiser-imports/) · [ArchUnitTS](https://github.com/LukasNiessen/ArchUnitTS)
 
 ## Changelog
-- **1.1.0** (2026-11-24): the §6 deviations were fixed in code (pulls/polling/settings/workspace routes, service DI, repo-intel split + Null Object, structural `toRepoDto`); §6 now lists only the accepted ones. DI reference documents the "every service built once in the Container" rule; ESLint (`server/eslint.config.mjs`) enforces the §5 import rules. Line references refreshed.
+- **2.0.0** (2026-12-22): generalised for any TypeScript backend; examples use an imaginary order system.
+- **1.1.0** (2026-11-24): every service is built once in the composition root.
 - **1.0.0** (2026-11-24): first version.

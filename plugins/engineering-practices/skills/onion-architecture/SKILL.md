@@ -1,96 +1,98 @@
 ---
 name: onion-architecture
-description: "Onion Architecture (ports & adapters, dependency rule) for DevDigest server modules: Fastify routes, services, Drizzle repositories, Zod contracts, the DI Container, adapters, job handlers and reviewer-core. Use whenever you create or change a module in server/src/modules, add a route, service, use case, repository, query, adapter, port or job handler, decide where server code belongs, wire a dependency, or review a backend PR for layering, even if the user doesn't say 'architecture' (e.g. 'add an endpoint', 'where should this query go', 'new module', 'call GitHub from X', 'this route is too big'). Not for Fastify API details, Drizzle query syntax or Zod schema syntax: use fastify-best-practices / drizzle-orm-patterns / zod for those."
+description: "Onion Architecture (ports & adapters, dependency rule) for TypeScript backends: HTTP routes, services, repositories, contracts, dependency wiring, adapters and job handlers, with concrete rules for Fastify, Zod and Drizzle. Use whenever you create or change a backend module, add a route, service, use case, repository, query, adapter, port or job handler, decide where server code belongs, wire a dependency, or review a backend PR for layering, even if the user doesn't say 'architecture' (e.g. 'add an endpoint', 'where should this query go', 'new module', 'call Stripe from X', 'this route is too big'). Not for Fastify API details, Drizzle query syntax or Zod schema syntax: use fastify-best-practices / drizzle-orm-patterns / zod for those."
 metadata:
-  version: "1.1.0"
+  version: "2.0.0"
   tags: architecture, onion, hexagonal, clean-architecture, fastify, drizzle, zod, dependency-injection, backend
 ---
 
-# Onion Architecture for server modules
+# Onion Architecture for backend modules
 
-How code in `server/src/modules/*` is layered, and why. Version 1.1.0. Sources are in
-[README.md](README.md).
+How backend code is layered, and why. Version 2.0.0. Sources are in [README.md](README.md).
 
 One rule underlies everything: **source dependencies point inward only.** Inner rings
 define interfaces (ports). Outer rings implement them. In Palermo's words, "all coupling
-is toward the center". The payoff: business logic can be tested and changed without
-Postgres, Fastify, GitHub or an LLM, and an infrastructure swap doesn't reach the core.
+is toward the center". The payoff: business logic can be tested and changed without a
+database, an HTTP framework or an external API, and an infrastructure swap doesn't reach the core.
 
-**Scope.** This applies to new and changed code. Existing deviations are listed in §6. Fix
-one when you're already touching that code, never as a drive-by refactor.
+**Paths are examples.** This skill uses one example layout: flat modules in `src/modules/<name>/`,
+adapters in `src/adapters/`, shared contracts in `src/contracts/`, wiring in `src/container.ts`. Map each role to
+the project's own folders first: read its `AGENTS.md`/`CLAUDE.md`, architecture docs and one or two
+existing modules. Where the project's documented rules and this file disagree, the project wins.
+
+**Scope.** This applies to new and changed code. Fix an old deviation when you're already
+touching that code, never as a drive-by refactor (§6).
 
 **Out of scope** (other skills): route/plugin/hook API → `fastify-best-practices`. Query,
 relation and migration syntax → `drizzle-orm-patterns`. Schema design → `postgresql-table-design`.
 Schema syntax → `zod`. Here, those tools only come up where they decide *which layer* code
-goes in.
+goes in. With another framework or ORM the ring rules stay the same; only the import names change.
 
 ---
 
-## 1. The rings, mapped to our files
+## 1. The rings, mapped to files
 
-Modules stay **flat**. A layer is a role a file plays, not a folder.
+A layer is a **role a file plays**, not necessarily a folder. Flat modules work as well as layer folders.
 
-| Ring | Files in `modules/<name>/` (and elsewhere) | May import | Must NOT import |
+| Ring | Typical files | May import | Must NOT import |
 |---|---|---|---|
-| **Domain** (core) | `constants.ts`, `helpers.ts`, pure modules like `reviews/cost.ts`, optional `domain.ts` | other domain files, `@devdigest/shared` contract *types*, pure `@devdigest/reviewer-core` functions | `fastify`, `drizzle-orm`, `db/*` (runtime), `adapters/*`, `platform/container`, `process.env`, any I/O |
-| **Application** | `service.ts`, use-case classes like `reviews/run-executor.ts`, optional `ports.ts` | domain, its own `ports.ts`, port interfaces from `@devdigest/shared` (`adapters.ts`), `platform/errors` | `fastify`, `drizzle-orm`, `db/schema`, concrete `adapters/*`, `req`/`reply` |
-| **Infrastructure** (driven adapters) | `repository.ts`, `repository/*.repo.ts`, `src/adapters/**` | `drizzle-orm`, `db/*`, SDKs (octokit, simple-git, openai, …), domain types | `fastify`, services, routes |
-| **Presentation** (driving adapters) | `routes.ts`, job handlers (`jobs.register(...)` callbacks), SSE endpoints | services, Zod contracts, `_shared/context.ts`, `_shared/schemas.ts` | `drizzle-orm`, `container.db`, repositories, concrete adapters |
-| **Composition root** | `platform/container.ts`, `app.ts`, `modules/index.ts` | everything | — (the only place that knows every concrete class) |
+| **Domain** (core) | `constants.ts`, `helpers.ts`, pure modules like `pricing.ts`, optional `domain.ts` | other domain files, contract *types*, pure domain packages | `fastify`, `drizzle-orm`, the database client, adapters, the container, `process.env`, any I/O |
+| **Application** | `service.ts`, use-case classes like `place-order.ts`, optional `ports.ts` | domain, its own `ports.ts`, shared port interfaces, the app's error types | `fastify`, `drizzle-orm`, the table schema, concrete adapters, `req`/`reply` |
+| **Infrastructure** (driven adapters) | `repository.ts`, `repository/*.repo.ts`, `src/adapters/**` | `drizzle-orm`, the database client, SDKs, domain types | `fastify`, services, routes |
+| **Presentation** (driving adapters) | `routes.ts`, job handlers, SSE or WebSocket endpoints, CLI commands | services, contracts, request-context helpers | `drizzle-orm`, the database client, repositories, concrete adapters |
+| **Composition root** | `container.ts`, `app.ts`, the module registry | everything | — (the only place that knows every concrete class) |
 
-Full rationale and the edge cases (where `platform/*` sits, type-only imports, `vendor/shared`)
+Full rationale and the edge cases (platform code, type-only imports, shared contracts)
 are in [references/layers.md](references/layers.md).
 
 ## 2. "Where does this code go?" (stop at the first yes)
 
 1. **Pure decision, calculation, mapping or literal with no I/O?** → Domain: `helpers.ts` /
-   `constants.ts` / a named pure module (`cost.ts`). Inject anything impure (a clock, a price
-   estimator) as a function argument, like `CostEstimator` in `reviews/cost.ts:12`.
-2. **It reads or writes Postgres?** → the module's repository. It's the *only* place that
-   imports `drizzle-orm` or `db/schema`, and every query is scoped by `workspaceId`.
-3. **It talks to an external system (GitHub, git, LLM, filesystem, secrets, tokenizer)?** →
-   an adapter in `src/adapters/<x>/` behind a port interface, exposed by the `Container`, with a
-   mock in `adapters/mocks.ts`. See [references/adapters.md](references/adapters.md).
+   `constants.ts` / a named pure module (`pricing.ts`). Inject anything impure (a clock, an
+   exchange rate) as a function argument.
+2. **It reads or writes the database?** → the module's repository. It's the *only* place that
+   imports `drizzle-orm` or the table schema. In a multi-tenant app every query is scoped by the tenant id.
+3. **It talks to an external system (HTTP API, git, LLM, filesystem, secrets, queue)?** →
+   an adapter behind a port interface, exposed by the composition root, with a
+   test double. See [references/adapters.md](references/adapters.md).
 4. **It orchestrates steps (load → decide → persist → call out → emit)?** → a service method
    (application). Decisions inside it delegate to domain functions.
-5. **It turns HTTP, a job payload or an SSE subscription into a call?** → `routes.ts` or the job
+5. **It turns HTTP, a job payload or a subscription into a call?** → `routes.ts` or the job
    handler. It parses, resolves context, calls **one** service method and maps the result.
-6. **It constructs objects or picks implementations?** → the composition root (`Container`, or
-   the module plugin's top, which builds the service once).
+6. **It constructs objects or picks implementations?** → the composition root.
 
 ## 3. Rules per tool (summary — details in references)
 
-- **Fastify** ([fastify.md](references/fastify.md)): a route is a thin driving adapter, built like `repos/routes.ts:19`.
-  Validate with the Zod contract in `schema`, then `getContext`, one service call, set the status. No SQL, no business branching, no
-  `try/catch` that builds error bodies: throw `AppError` and let `app.ts:129` (`setErrorHandler`) map it.
-- **Zod** ([zod-contracts.md](references/zod-contracts.md)): `src/vendor/shared` contracts are the boundary DTOs, request
+- **Fastify** ([fastify.md](references/fastify.md)): a route is a thin driving adapter.
+  Validate with the contract in `schema`, resolve the request context, one service call, set the status. No SQL, no
+  business branching, no `try/catch` that builds error bodies: throw a typed error and let the global error handler map it.
+- **Zod** ([zod-contracts.md](references/zod-contracts.md)): contracts are the boundary DTOs, request
   and response alike. Parse once at the edge ("parse, don't validate"). Inner code takes typed values and never re-parses.
-- **Drizzle** ([drizzle.md](references/drizzle.md)): only repositories import `drizzle-orm` or `db/schema`. They return
+- **Drizzle** ([drizzle.md](references/drizzle.md)): only repositories import `drizzle-orm` or the table schema. They return
   rows or domain/DTO types, never query builders. Transactions are opened by a repository method that the service
-  asks for by intent (`repo.replaceFiles(prId, files)`), or by a `withTransaction` port. `tx` never leaks into a service.
-- **DI** ([di-container.md](references/di-container.md)): `Container` is the composition root. New services get narrow
-  dependencies through the constructor (a repository plus the ports they use), not the whole `Container`, and never
-  `new XRepository(container.db)` inside a service.
-- **Adapters** ([adapters.md](references/adapters.md)): port interface → `@devdigest/shared/adapters.ts` (shared with
-  reviewer-core) or the module's `ports.ts` (module-local). Implementation → `src/adapters/<x>/`. Mock → `adapters/mocks.ts`
-  plus a `ContainerOverrides` field. Hide library complexity behind a facade, like `RepoIntel` (`repo-intel/types.ts:137`).
-- **reviewer-core** is a pure domain library: no DB, GitHub or filesystem, and only the injected `LLMProvider` for I/O. Server
-  application code calls it. It never imports server code.
-- **Jobs / SSE** are driving adapters, like routes. A job handler deserializes its payload and delegates:
-  `repos/service.ts:47` (`registerCloneJobHandler`) → `:53` (`runCloneJob`).
+  asks for by intent (`repo.replaceLines(orderId, lines)`), or by a `withTransaction` port. `tx` never leaks into a service.
+- **DI** ([di-container.md](references/di-container.md)): one composition root. Services get narrow
+  dependencies through the constructor (a repository plus the ports they use), not the whole container, and never
+  build their own repository.
+- **Adapters** ([adapters.md](references/adapters.md)): a port used by several modules lives with the shared contracts; a port used
+  by one module lives in its `ports.ts`. Hide library complexity behind a facade.
+- **Domain packages** in a monorepo stay pure: no database, network or filesystem, and I/O only through injected
+  ports. Application code calls them. They never import application code.
+- **Jobs / SSE** are driving adapters, like routes. A job handler parses its payload and delegates to one service method.
 - **Testing** ([testing.md](references/testing.md)): domain gets plain unit tests (no mocks). Application gets fakes for its
-  ports. Repositories get `*.it.test.ts` on Testcontainers. Routes get `app.inject` smoke tests with `ContainerOverrides`.
+  ports. Repositories get integration tests on a real database. Routes get `app.inject` smoke tests with fake adapters.
 
 ## 4. Checklist: adding a module
 
 1. `constants.ts` and `helpers.ts` first: model the pure rules and test them without mocks.
-2. `repository.ts`: a class taking `Db`. Every method is workspace-scoped and named after an intent (`listOpenForRepo`, not `select`).
-3. `ports.ts` *only if* the service needs a capability that isn't in `@devdigest/shared/adapters.ts` yet.
-4. `service.ts`: a constructor with narrow dependencies. No `fastify`, `drizzle-orm` or `db/schema` imports.
-5. `routes.ts`: a default-export plugin that builds the service once from `app.container` and keeps every handler thin.
-6. Register it: one import and one entry in `src/modules/index.ts`.
-7. A new external system? Add the adapter, the `Container` getter, a `ContainerOverrides` field and a mock in `mocks.ts`.
-8. Tests on each ring (see testing.md), plus `pnpm typecheck`.
+2. `repository.ts`: takes the database client. Every method is tenant-scoped (if the app has tenants) and named after an
+   intent (`listOpenForCustomer`, not `select`).
+3. `ports.ts` *only if* the service needs a capability that no shared port covers yet.
+4. `service.ts`: a constructor with narrow dependencies. No framework, ORM or table-schema imports.
+5. `routes.ts`: a plugin that gets the service from the composition root and keeps every handler thin.
+6. Register the module where the project registers modules.
+7. A new external system? Add the adapter, its wiring, a way to override it in tests, and a test double.
+8. Tests on each ring (see testing.md), plus the project's typecheck and lint.
 
 **When not to add ceremony.** A pure CRUD endpoint doesn't need `ports.ts` or a domain file:
 route → service → repository is enough. The ring rules still hold. What's optional is the extra
@@ -101,36 +103,25 @@ simple CRUD.)
 
 | Red flag | Ring broken | Fix |
 |---|---|---|
-| `container.db` / `drizzle-orm` / `t.<table>` in `routes.ts` | presentation → infrastructure | move the query into the repository and call it through the service |
+| The database client, `drizzle-orm` or a table in `routes.ts` | presentation → infrastructure | move the query into the repository and call it through the service |
 | `import … from 'fastify'` in a service, helper or repository | inner → outer | pass plain values; keep `req`/`reply` in the route |
-| `new XRepository(container.db)` or `this.container.<anything>` inside a service | service locator / application → infrastructure | constructor-inject the repository and ports |
-| A service imports another module's `repository.ts` or `repository/*.repo.ts` | module boundary | get it from the `Container` (`container.agentsRepo`) or call that module's service |
-| `process.env` in a module (`src/modules/**`) | config leak | read it through `AppConfig` (`platform/config.ts`); only config, adapters and db scripts touch env |
-| An SDK (`octokit`, `simple-git`, `openai`, `@anthropic-ai/sdk`) imported outside `src/adapters/` | application → concrete detail | add or extend a port and its adapter |
+| `new XRepository(db)` or `this.container.<anything>` inside a service | service locator / application → infrastructure | constructor-inject the repository and ports |
+| A service imports another module's repository | module boundary | inject it from the composition root or call that module's service |
+| `process.env` in a module | config leak | read it through the app's config object; only config, adapters and scripts touch env |
+| An SDK (`stripe`, `openai`, `@aws-sdk/*`, …) imported outside the adapters | application → concrete detail | add or extend a port and its adapter |
 | A helper does I/O, `Date.now()` or random without injection | domain impurity | pass it as an argument |
 | A repository returns a query builder or takes a `where` from the caller | leaky abstraction | add an intent-named method |
-| A route catches and builds error JSON | duplicate error mapping | throw `AppError` and let the global handler map it |
-| A test of a service needs Postgres | missing port | fake the repository and ports |
+| A route catches and builds error JSON | duplicate error mapping | throw a typed error and let the global handler map it |
+| A test of a service needs a database | missing port | fake the repository and ports |
 
-## 6. Known deviations in the current code (don't copy them)
+## 6. Existing deviations
 
-Fixed on 2026-11-24 (routes, services and repositories now follow the rings, and
-`pnpm lint` enforces it, see `server/eslint.config.mjs`): routes no longer touch
-`container.db`, services get narrow constructor deps built once in `platform/container.ts`,
-and `repos/helpers.ts` maps from a structural `RepoRowLike`. Reference implementations:
-`pulls/{repository,service,helpers,routes}.ts`, `settings/{repository,service}.ts`,
-`reviews/deps.ts` (`ReviewDeps`), `repo-intel/deps.ts` (`RepoIntelDeps`).
+Real codebases break some of these rules, sometimes on purpose. Before you flag old code:
 
-Still in place, and accepted:
+- Check whether the project documents the deviation as accepted (`AGENTS.md`, an ADR, a lint exception). Then leave it alone.
+- Don't copy a deviation into new code because a neighbour has it.
+- A common one that is usually fine: the app's error type carries an HTTP `statusCode`, while the mapping
+  to a response stays in one global handler.
+- Once the rules hold, let lint enforce them (`no-restricted-imports`, `eslint-plugin-boundaries` or `dependency-cruiser`).
 
-- `AppError` (`platform/errors.ts:7`) carries an HTTP `statusCode`. This is accepted: it's
-  our one domain error type, and the transport mapping stays centralized in `app.ts:129`
-  (`setErrorHandler`; unknown 5xx errors are answered generically and only logged).
-- `OpenRouterProvider` (`reviewer-core/src/llm/openrouter.ts:1`) imports the `openai` SDK
-  inside the "pure" engine. It stays: the CI agent-runner consumes reviewer-core without the
-  server's adapters. Server code still builds it only in the composition root
-  (`platform/container.ts`).
-- `settings/feature-models.ts` takes the `Container` and queries `container.db`. It has no
-  callers yet (later lessons). Give it a `SettingsRepository` method when it gets one.
-
-Worked before/after examples of each are in [examples.md](examples.md).
+Worked before/after examples are in [examples.md](examples.md).

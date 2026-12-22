@@ -24,15 +24,15 @@ export function mergeConfig(base: ReviewConfig, override: Partial<ReviewConfig>)
 export async function loadReviewConfig(repoDir: string): Promise<ReviewConfig> {
   let fromFile: Partial<ReviewConfig> = {};
   try {
-    const text = await readFile(path.join(repoDir, '.devdigest.json'), 'utf8');
+    const text = await readFile(path.join(repoDir, '.reviewrc.json'), 'utf8');
     fromFile = JSON.parse(text) as Partial<ReviewConfig>;
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
-      throw new Error(`Invalid .devdigest.json in ${repoDir}: ${(err as Error).message}`);
+      throw new Error(`Invalid .reviewrc.json in ${repoDir}: ${(err as Error).message}`);
     }
   }
   const merged = mergeConfig(DEFAULT_CONFIG, fromFile);
-  const envMax = process.env.DEVDIGEST_MAX_FINDINGS;
+  const envMax = process.env.REVIEW_MAX_FINDINGS;
   if (envMax !== undefined) {
     const n = Number.parseInt(envMax, 10);
     if (Number.isInteger(n) && n > 0) merged.maxFindings = n;

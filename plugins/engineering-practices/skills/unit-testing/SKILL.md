@@ -1,12 +1,13 @@
 ---
 name: unit-testing
-description: Rules for writing plain unit tests (`*.test.ts`, Vitest) in DevDigest server, reviewer-core and mcp-server - fixed clock, cleanup after each test, mocking only I/O boundaries, LLM through the fake provider, no snapshots of dynamic output, an expected-behaviour comment before every assertion. Use whenever you write or change a `*.test.ts`. Not for `*.it.test.ts` (Postgres), client component tests (use react-testing-library) or e2e flows.
+description: Rules for writing plain unit tests (`*.test.ts`) in TypeScript with Vitest - fixed clock, cleanup after each test, mocking only I/O boundaries, LLM through a fake provider, no snapshots of dynamic output, an expected-behaviour comment before every assertion. Use whenever you write or change a `*.test.ts`. Not for integration tests against a real database, component tests (use react-testing-library) or e2e flows.
 ---
 
 # Unit testing (`*.test.ts`)
 
-Scope: hermetic unit tests only. DB-backed `*.it.test.ts`, client RTL tests and `e2e/` flows
-have their own rules. Philosophy and suite map: root `TESTING.md`.
+Scope: hermetic unit tests only. Database-backed integration tests, component tests and e2e flows
+have their own rules. If the project has a testing guide (`TESTING.md`, `AGENTS.md`), read it first; it wins where the
+two disagree. The examples use Vitest. With another runner keep the rules and use its own API.
 
 ## Rules
 
@@ -41,27 +42,25 @@ per test (a factory or `beforeEach`), never share mutable state between tests, a
 on test order.
 
 ### 3. Mock only I/O boundaries
-Replace only what talks to the outside world: LLM, GitHub, git, embeddings, network/`fetch`,
-filesystem, secrets, auth. Use the ready-made fakes in `server/src/adapters/mocks.ts` and
-`server/test/fake-auth.ts`. Never mock the unit under test, its pure collaborators, or
-internal helpers of the same module - run them for real. Don't mock Drizzle; that belongs in
-an `*.it.test.ts`.
+Replace only what talks to the outside world: LLM, external APIs, git, network/`fetch`,
+filesystem, secrets, auth. Look for the project's ready-made fakes first and reuse them. Never mock the unit
+under test, its pure collaborators, or internal helpers of the same module - run them for real. Don't mock
+the ORM; queries belong in an integration test.
 
-### 4. LLM only through the fake provider
-No test calls a real model and no test needs an API key. Inject `MockLLMProvider` from
-`server/src/adapters/mocks.ts` (script its output with `MockLLMOptions`) and assert on
-`provider.calls` when the request matters. The constructor takes the provider id first,
-then the options: `new MockLLMProvider('openai', { completionText: 'Summary.' })` for
-`complete`, `{ structured: fixture }` for `completeStructured`. Don't hand-roll `vi.fn()` LLM objects and don't
+### 4. LLM only through a fake provider
+No test calls a real model and no test needs an API key. If the code calls a model through an interface, inject
+the project's shared fake of that interface (called `MockLLMProvider` in the examples here), script its output and assert
+on the recorded calls when the request matters. If the project has no shared fake yet, write one class that
+implements the interface and reuse it. Don't hand-roll `vi.fn()` LLM objects per test and don't
 `vi.mock` an SDK (`openai`, `@anthropic-ai/sdk`): a hand-made stub drifts from the real
-`LLMProvider` contract, the shared fake doesn't.
+contract, a shared typed fake doesn't.
 
-When the case needs behaviour the options can't script - the call rejects, times out, or
+When the case needs behaviour the fake can't script - the call rejects, times out, or
 answers differently on the second call - keep the fake and spy on that one method of the
 instance, so everything else stays real:
 
 ```ts
-const llm = new MockLLMProvider();
+const llm = new MockLLMProvider({ completionText: 'Summary.' });
 vi.spyOn(llm, 'complete').mockRejectedValueOnce(new Error('rate limited'));
 ```
 
@@ -83,19 +82,19 @@ comment stating the expected behaviour in plain words - what should be true and 
 restatement of the code:
 
 ```ts
-// An expired token is rejected, so no review run is created.
+// An expired token is rejected, so no order is created.
 expect(res.statusCode).toBe(401);
-expect(runs.list()).toHaveLength(0);
+expect(orders.list()).toHaveLength(0);
 ```
 
 Test names say *what scenario*, the comment says *what outcome and why*.
 
 ## Always
-- One happy path plus the edge that matters (`TESTING.md`); no test per line of code.
+- One happy path plus the edge that matters; no test per line of code.
 - Pin a limit or default with input that passes only at that exact value: for a default page
   size of 50, send 51 items and expect 50 back. 30 items pass under any limit >= 30 and
   prove nothing. The same holds for a fallback after an invalid setting.
 - Exact matchers; never weaken a test (`.skip`, `.only`, `.todo`, `it.fails`, looser regex,
   raised timeouts).
-- ESM: relative imports keep the `.js` extension.
-- Run the focused file (`pnpm exec vitest run <path>`) and `pnpm typecheck` after writing.
+- Follow the project's import style (in an ESM project that compiles to Node, relative imports keep the `.js` extension).
+- Run the focused file (for example `npx vitest run <path>`) and the project's typecheck after writing.

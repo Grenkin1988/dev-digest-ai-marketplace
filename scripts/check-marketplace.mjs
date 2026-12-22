@@ -4,6 +4,8 @@
 //  - the entry name matches plugin.json `name` (otherwise installs fail with "not found");
 //  - `version` is set in plugin.json only, never in both places;
 //  - declared dependencies exist in this marketplace and their current version is in range;
+//  - agents and skills refer to another plugin's component only if it exists and that plugin is a dependency;
+//  - plugin files name no project they came from and no personal home folder;
 //  - copies of the read-only Bash guard are identical (plugins cannot share files);
 //  - no plugin uses Git LFS pointers or files outside its own directory (symlinks out);
 //  - all descriptions (catalog, plugin.json, skill/agent frontmatter) and all repository text are in English.
@@ -35,9 +37,15 @@ const checkEnglish = (where, text) => {
 };
 checkEnglish("marketplace.json", marketplace.description ?? marketplace.metadata?.description);
 
+const TEXT_FILE = /\.(md|json|ya?ml|mjs|js|cjs|tsx?|py|sh|txt)$|^(CODEOWNERS|\.gitattributes|\.gitignore)$/;
 const seen = new Set();
 const manifests = new Map();
 const guards = [];
+const scopedRefs = [];
+const components = new Set();
+// Names of the project the plugins were extracted from. "dev-digest" is this marketplace, so it is allowed.
+const PROJECT_NAME = /devdigest|reviewer-core|sdd-run/i;
+const HOME_FOLDER = /(?<![\w.~/-])(?:[A-Za-z]:[\\/]+Users[\\/]+|\/(?:home|Users)\/)\w/; // not "/users/…", a common API route
 for (const entry of marketplace.plugins ?? []) {
   const label = `plugin "${entry.name}"`;
   if (seen.has(entry.name)) errors.push(`${label}: duplicate name`);
@@ -73,7 +81,7 @@ for (const entry of marketplace.plugins ?? []) {
   const guard = join(dir, "hooks", "readonly-bash.mjs");
   if (existsSync(guard)) guards.push({ path: relative(root, guard).split(sep).join("/"), text: readFileSync(guard, "utf8") });
 
-  walk(dir, dir, label);
+  walk(dir, dir, label, entry.name);
 }
 
 for (const g of guards.slice(1))
@@ -88,6 +96,14 @@ for (const [name, manifest] of manifests)
       errors.push(`plugin "${name}": dependency "${depName}" is ${manifests.get(depName).version}, outside ${range}`);
   }
 
+for (const { from, where, plugin, component } of scopedRefs) {
+  if (!seen.has(plugin)) continue; // not a plugin of this marketplace, e.g. "node:test"
+  if (!components.has(`${plugin}:${component}`)) errors.push(`${where}: "${plugin}:${component}" does not exist`);
+  const deps = (manifests.get(from)?.dependencies ?? []).map((d) => (typeof d === "string" ? d : d.name));
+  if (plugin !== from && !deps.includes(plugin))
+    errors.push(`${where}: uses "${plugin}:${component}", but plugin "${from}" has no dependency on "${plugin}"`);
+}
+
 // Only "^X.Y.Z" is checked; other range forms return undefined (Claude Code checks them at load time).
 function inCaretRange(version, range) {
   const r = /^\^(\d+)\.(\d+)\.(\d+)$/.exec(range);
@@ -100,7 +116,7 @@ function inCaretRange(version, range) {
   return same && cmp >= 0;
 }
 
-function walk(pluginDir, current, label) {
+function walk(pluginDir, current, label, plugin) {
   for (const name of readdirSync(current)) {
     const p = join(current, name);
     const st = lstatSync(p);
@@ -111,7 +127,7 @@ function walk(pluginDir, current, label) {
       continue;
     }
     if (st.isDirectory()) {
-      walk(pluginDir, p, label);
+      walk(pluginDir, p, label, plugin);
       continue;
     }
     const rel = relative(pluginDir, p).split(sep).join("/");
@@ -121,6 +137,17 @@ function walk(pluginDir, current, label) {
       if (!frontmatter) errors.push(`${label}: ${rel} has no frontmatter`);
       else checkEnglish(`${label} (${rel} frontmatter)`, frontmatter[1]);
     }
+    const component = /^(?:skills\/([^/]+)\/SKILL\.md|agents\/([^/]+)\.md)$/.exec(rel);
+    if (component) components.add(`${plugin}:${component[1] ?? component[2]}`);
+    if (TEXT_FILE.test(name) && name !== "THIRD_PARTY_NOTICES.md")
+      readFileSync(p, "utf8").split("\n").forEach((line, i) => {
+        const where = `${relative(root, p).split(sep).join("/")}:${i + 1}`;
+        const found = PROJECT_NAME.exec(line) ?? HOME_FOLDER.exec(line);
+        if (found) errors.push(`${where}: project-specific reference "${found[0]}"; plugins must work in any project`);
+        if (/^(agents|skills)\//.test(rel))
+          for (const m of line.matchAll(/(?<![\w:/-])([a-z][a-z0-9-]*):([a-z][a-z0-9-]*)(?![\w:])/g))
+            scopedRefs.push({ from: plugin, where, plugin: m[1], component: m[2] });
+      });
     if (st.size < 200) {
       const head = readFileSync(p, "utf8");
       if (head.startsWith("version https://git-lfs.github.com/spec/"))
@@ -130,7 +157,6 @@ function walk(pluginDir, current, label) {
 }
 
 // All repository text must be in English: scan every text file for non-Latin letters.
-const TEXT_FILE = /\.(md|json|ya?ml|mjs|js|cjs|ts|sh|txt)$|^(CODEOWNERS|\.gitattributes|\.gitignore)$/;
 const SKIP_DIR = new Set([".git", "node_modules", "dist"]); // dist: minified build output
 (function scanText(dir) {
   for (const name of readdirSync(dir)) {

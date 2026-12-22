@@ -6,4 +6,4 @@ pattern: 'vi\.stubEnv\('
 weight: 1
 ---
 
-DEVDIGEST_MAX_FINDINGS is set with vi.stubEnv.
+REVIEW_MAX_FINDINGS is set with vi.stubEnv.
