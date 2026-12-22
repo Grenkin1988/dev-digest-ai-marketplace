@@ -233,7 +233,7 @@ const portOpen = (port) =>
 
 const NAMES = /^\s*(FAIL |FAILED |--- FAIL|not ok \d)/;
 const MARKS = /^\s*(×|✗|✖)/;
-const ERRORS = /( error |error TS|AssertionError|Error:|ECONNREFUSED|Expected|Received|expected|panic:)/;
+const ERRORS = /(^\s*error: | error |error TS|AssertionError|Error:|ECONNREFUSED|Expected|Received|expected|panic:)/;
 const COUNTS = [/Tests\s+(\d+) passed/, /^(?:#|ℹ) pass (\d+)/, /\b(\d+) passed/];
 const unique = (list) => [...new Set(list.map((l) => l.trim()))];
 

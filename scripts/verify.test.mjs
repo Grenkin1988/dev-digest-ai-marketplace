@@ -47,9 +47,10 @@ describe("verify.mjs", { concurrency: 4 }, () => {
     assert.equal(r.git("status", "--porcelain"), "");
   });
 
-  test("a failing check: exit 1, failing test names and errors in the summary", async () => {
+  // Node picks the reporter by version when the output is not a terminal, so test both.
+  for (const reporter of ["spec", "tap"]) test(`a failing check (${reporter} output): exit 1, failing test names and errors in the summary`, async () => {
     const r = repo({
-      "package.json": { scripts: { test: "node --test" } },
+      "package.json": { scripts: { test: `node --test --test-reporter=${reporter}` } },
       "x.test.js": "const t=require('node:test');t('adds numbers',()=>{throw new Error('boom 42')});",
     });
     assert.equal((await r.verify("--full")).code, 1);
