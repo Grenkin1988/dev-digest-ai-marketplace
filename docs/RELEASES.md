@@ -31,7 +31,33 @@ Versions follow [SemVer](https://semver.org/) `MAJOR.MINOR.PATCH`:
 | New functionality | MINOR | new skill, agent, hook or MCP server; new optional config |
 | Fix | PATCH | wording of a skill, bug fix in a script, docs inside the plugin |
 
-New plugins start at `0.1.0`. Move to `1.0.0` once the plugin is stable.
+New plugins start at `0.1.0`. Move to `1.0.0` once the plugin is stable. A plugin that others depend on with `^1.0.0`
+starts at `1.0.0`, because that range does not match `0.x`.
+
+## Changelog
+
+Every plugin you add or change has a `CHANGELOG.md` with one section per release, newest first:
+
+```
+## 1.1.0 - 2027-01-15
+
+- What changed, from the user's point of view.
+```
+
+CI fails the PR if the current version of a changed plugin has no section. The catalog site shows these notes.
+
+## Dependencies between plugins
+
+A plugin lists the plugins it needs in `dependencies` in `plugin.json`:
+
+```json
+"dependencies": [{ "name": "research-tools", "version": "^1.0.0" }]
+```
+
+- Claude Code installs them automatically and picks the highest `<plugin>--v<version>` tag that satisfies the range.
+  Without a matching tag it uses the current copy, and the dependent plugin fails to load if that is out of range.
+- A MAJOR bump of a dependency needs a new range and a version bump in every plugin that depends on it.
+  `check-marketplace.mjs` fails while a `^X.Y.Z` range does not match the current version.
 
 Changes that touch only repo infrastructure (CI, root docs, scripts) need no plugin version bump.
 
@@ -43,12 +69,14 @@ All release tooling is in [`scripts/release.mjs`](../scripts/release.mjs) (Node.
    ```
    node scripts/release.mjs bump <plugin> patch     # or minor, major, or an explicit X.Y.Z
    ```
-   It only edits `version` in `plugins/<plugin>/.claude-plugin/plugin.json` and refuses to go down.
+   Then describe the change in the plugin's `CHANGELOG.md`. The command only edits `version` in `plugins/<plugin>/.claude-plugin/plugin.json` and refuses to go down.
 2. Open a PR. CI runs `claude plugin validate . --strict`, `scripts/check-marketplace.mjs`, a test install, and
-   `release.mjs check-bump`, which **fails the PR if a plugin's files changed but its version did not go up**.
+   `release.mjs check-bump`, which **fails the PR if a plugin's files changed but its version did not go up** or its
+   changelog has no section for that version.
 3. After the PR is merged and validation on `main` passes, the [Tag releases](../.github/workflows/release.yml)
-   workflow runs `release.mjs tag --all --push`: it creates an annotated tag `<plugin>-v<version>` for every plugin
-   whose current version has no tag yet. Re-running it is safe.
+   workflow runs `release.mjs tag --all --push`: it creates an annotated tag `<plugin>--v<version>` for every plugin
+   whose current version has no tag yet. Re-running it is safe. The double dash is required: Claude Code resolves
+   dependency versions only through tags in this form. Older `<plugin>-v<version>` tags stay valid for rollback.
 
 To tag by hand (for example if the workflow is disabled), on an up-to-date, clean `main`:
 
@@ -69,13 +97,14 @@ reliable way to reach them, and reverting commits without a bump reaches nobody.
 node scripts/release.mjs rollback <plugin> <good-version>
 ```
 
-For example, if `example-plugin` 0.3.0 is broken and 0.2.1 was good:
+For example, if `my-plugin` 0.3.0 is broken and 0.2.1 was good:
 
-1. `rollback example-plugin 0.2.1` replaces `plugins/example-plugin/` with its content at tag `example-plugin-v0.2.1`
-   (files added since then are removed) and sets the version to `0.3.1`. Changes are staged, nothing is committed.
+1. `rollback my-plugin 0.2.1` replaces `plugins/my-plugin/` with its content at tag `my-plugin--v0.2.1`
+   (files added since then are removed), sets the version to `0.3.1` and adds a changelog section if the plugin has a
+   changelog. Changes are staged, nothing is committed.
 2. Review `git diff --cached`. The plugin's entry in `marketplace.json` is not restored; the script warns if it
    differs from the tag.
-3. Commit as `fix(example-plugin): roll back to v0.2.1`, open a PR, merge. CI tags `example-plugin-v0.3.1`.
+3. Commit as `fix(my-plugin): roll back to v0.2.1`, open a PR, merge. CI tags `my-plugin--v0.3.1`.
 4. Users get the fix on their next marketplace update. Tell them to run
    `/plugin marketplace update dev-digest` and `/reload-plugins` if it is urgent.
 

@@ -29,7 +29,10 @@ jobs:
       - name: Extra checks (paths, names, versions, LFS, symlinks)
         run: node scripts/check-marketplace.mjs .
 
-      - name: Changed plugins have a higher version
+      - name: Tests of the release tooling and plugin scripts
+        run: node --test scripts/*.test.mjs
+
+      - name: Changed plugins have a higher version and a changelog section
         if: github.event_name == 'pull_request'
         run: node scripts/release.mjs check-bump "origin/${{ github.base_ref }}"
 
@@ -39,4 +42,5 @@ jobs:
           for name in $(node -e 'for (const p of require("./.claude-plugin/marketplace.json").plugins) console.log(p.name)'); do
             claude plugin install "$name@dev-digest"
           done
-          claude plugin list
+          claude plugin list | tee plugins.txt
+          ! grep -q 'failed to load' plugins.txt

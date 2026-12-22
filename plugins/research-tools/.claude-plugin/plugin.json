@@ -1,0 +1,16 @@
+{
+  "name": "research-tools",
+  "version": "1.0.0",
+  "description": "Read-only researcher agent that answers one question about a repository or external docs, with cited evidence",
+  "author": {
+    "name": "Grenkin1988",
+    "url": "https://github.com/Grenkin1988"
+  },
+  "repository": "https://github.com/Grenkin1988/dev-digest-ai-marketplace",
+  "keywords": [
+    "research",
+    "documentation",
+    "codebase",
+    "read-only"
+  ]
+}

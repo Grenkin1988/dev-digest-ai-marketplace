@@ -1,6 +1,6 @@
 name: Tag releases
 
-# After validation passes on main, create a <plugin>-v<version> tag for every plugin
+# After validation passes on main, create a <plugin>--v<version> tag for every plugin
 # whose current version has no tag yet. Safe to re-run: existing tags are skipped.
 on:
   workflow_run:
