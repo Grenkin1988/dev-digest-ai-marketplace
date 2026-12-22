@@ -1,0 +1,10 @@
+{
+  "collections": [
+    {
+      "id": "getting-started",
+      "title": "Start here",
+      "description": "The example plugin and its skill: check that the marketplace works, then copy the structure.",
+      "items": ["plugin:example-plugin", "skill:example-plugin/hello"]
+    }
+  ]
+}

@@ -51,6 +51,7 @@ Add this to your project's `.claude/settings.json`:
 | [docs/PLUGIN-GUIDELINES.md](docs/PLUGIN-GUIDELINES.md) | Requirements for plugin structure, naming, descriptions and testing |
 | [docs/RELEASES.md](docs/RELEASES.md) | Versioning (SemVer), releases, rollback, and how updates reach users |
 | [docs/SECURITY.md](docs/SECURITY.md) | Security rules for plugins and how to report a vulnerability |
+| [docs/SITE-SPEC.md](docs/SITE-SPEC.md) | Specification of the catalog web app in [site/](site) |
 | [CODEOWNERS](CODEOWNERS) | Who is requested for review automatically |
 
 ## Plugins
@@ -71,7 +72,8 @@ plugins/<plugin-name>/
   .mcp.json                         MCP servers
 scripts/check-marketplace.mjs       checks that claude plugin validate does not cover
 scripts/release.mjs                 version bumps, release tags, rollback (see docs/RELEASES.md)
-docs/                               guidelines, releases, security
+docs/                               guidelines, releases, security, site spec
+site/                               searchable catalog web app for GitHub Pages (see site/README.md)
 .github/workflows/validate.yml      CI validation on every PR and push to main
 .github/workflows/release.yml       automatic <plugin>-v<version> tags after merge to main
 .github/pull_request_template.md    PR template with a checklist
