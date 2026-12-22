@@ -1,0 +1,28 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+.DS_Store
+.idea/
+.turbo/
+.pnpm-store/
+*.log
+.devdigest/cache/
+.devdigest/self-review/
+clones/
+playwright-report/
+test-results/
+
+# emdash worktree config (local)
+.emdash.json
+
+task-materials/
+.verify/
+
+# skill-creator eval workspaces (generated)
+.claude/skills/*-workspace/

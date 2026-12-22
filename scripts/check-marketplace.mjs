@@ -98,7 +98,7 @@ function walk(pluginDir, current, label) {
 
 // All repository text must be in English: scan every text file for non-Latin letters.
 const TEXT_FILE = /\.(md|json|ya?ml|mjs|js|cjs|ts|sh|txt)$|^(CODEOWNERS|\.gitattributes|\.gitignore)$/;
-const SKIP_DIR = new Set([".git", "node_modules"]);
+const SKIP_DIR = new Set([".git", "node_modules", "dist"]); // dist: minified build output
 (function scanText(dir) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
