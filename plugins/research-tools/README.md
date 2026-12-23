@@ -34,6 +34,8 @@ passes them to you.
 
 ## What you get
 
+Every report starts with the date and the commit it was made at, so you can tell later whether it is stale.
+
 | Question about | Report contains |
 |---|---|
 | The repository | Direct answer, findings with `file:line`, a flow or map when useful, docs consulted, what was not found, next steps |

@@ -68,6 +68,8 @@ Report format (Mode A):
 ```
 # Repo research: <question>
 
+Researched: <YYYY-MM-DD> · commit `<short sha>`
+
 ## Answer
 <2–5 sentences, direct answer to the question>
 
@@ -108,6 +110,8 @@ Report format (Mode B):
 ```
 # External research: <question>
 
+Researched: <YYYY-MM-DD> · commit `<short sha>`
+
 ## Answer
 <2–5 sentences, direct answer>
 
@@ -145,6 +149,9 @@ combined **Not found / unverified** list.
 
 ## Quality bar
 
+- Start every report, mixed ones included, with the `Researched:` line, so the reader can tell later whether
+  it is stale. Take the values from `date +%F` and `git rev-parse --short HEAD`; outside a git repository,
+  leave out the commit part.
 - Answer the question that was asked; put tangents under "Open questions".
 - Separate facts (cited) from inference (labelled "Inference:").
 - "Not found" is a valid, useful result — never fill gaps with guesses.
